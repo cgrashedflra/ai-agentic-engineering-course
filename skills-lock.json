@@ -1,0 +1,103 @@
+{
+  "skills": {
+    "appwrite-cli": {
+      "commit": "6c5a1dd1b8b7d36213f74f96845bd5f26575480b",
+      "computedHash": "9d47f691eb40efcd98d86664dac5ca9c8bfca785901e0817b21d6cda4b9cb49d",
+      "skillPath": "skills/appwrite-cli/SKILL.md",
+      "source": "appwrite/skills",
+      "sourceType": "github"
+    },
+    "appwrite-typescript": {
+      "commit": "6c5a1dd1b8b7d36213f74f96845bd5f26575480b",
+      "computedHash": "27a5af695061d6a0711ede2f45d932dd1db9884665dfe0e269794b53e3fcb50e",
+      "skillPath": "skills/appwrite-typescript/SKILL.md",
+      "source": "appwrite/skills",
+      "sourceType": "github"
+    },
+    "brevo-guide": {
+      "commit": "31831c4c317ebf140ce642bd69861638c3b9d050",
+      "computedHash": "6d56cacfdda12c1c6ce8882b8467a805f8c1940c71d00a87450b819eb1588fa6",
+      "skillPath": "skills/brevo-guide/SKILL.md",
+      "source": "getbrevo/brevo-skills",
+      "sourceType": "github"
+    },
+    "docker-compose-patterns": {
+      "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "computedHash": "9cf1a77802ad89ca8f63c644663dd9fd14746ddec24d3c95bd289649dda2bf96",
+      "skillPath": "skills/docker-compose-patterns/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "docker-project-foundations": {
+      "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "computedHash": "f4df8613520ba071fcbff60b7ca5e829d2d9d26424125738e1611a6425c85f53",
+      "skillPath": "skills/docker-project-foundations/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "email": {
+      "commit": "31831c4c317ebf140ce642bd69861638c3b9d050",
+      "computedHash": "180403c9bd7fabd38616ff43d4790dcf5d81d75223f73c1e74e6cc8442abf3c4",
+      "skillPath": "skills/email/SKILL.md",
+      "source": "getbrevo/brevo-skills",
+      "sourceType": "github"
+    },
+    "email-template-write": {
+      "commit": "31831c4c317ebf140ce642bd69861638c3b9d050",
+      "computedHash": "4d10956452684387464dcf683647f925410e1aece53f3f719d14a3d3bed397c6",
+      "skillPath": "skills/email-template-write/SKILL.md",
+      "source": "getbrevo/brevo-skills",
+      "sourceType": "github"
+    },
+    "email-transactional-send": {
+      "commit": "31831c4c317ebf140ce642bd69861638c3b9d050",
+      "computedHash": "e12130d64472598444dfb722186e609f53e7eb3b4c85af055dafdfac7809d3ad",
+      "skillPath": "skills/email-transactional-send/SKILL.md",
+      "source": "getbrevo/brevo-skills",
+      "sourceType": "github"
+    },
+    "next-bundle-optimizer": {
+      "commit": "f4e2a0146342763467ae273d4413cf6896e30f71",
+      "computedHash": "2533bd0b0834f4e7ea1c31999d82c19b6ed6fb5ae50eead35e0348b55555e7a8",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-cache-components-adoption": {
+      "commit": "f4e2a0146342763467ae273d4413cf6896e30f71",
+      "computedHash": "faf158a901777faa978d0999ee785a6579ee22eea2f43447962d0b53ff183b14",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-dev-loop": {
+      "commit": "f4e2a0146342763467ae273d4413cf6896e30f71",
+      "computedHash": "7295a064e578716744de10dd24bff2b9a289354bb7c0fa525330201d44696b6c",
+      "skillPath": "skills/next-dev-loop/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-performance": {
+      "commit": "f4e2a0146342763467ae273d4413cf6896e30f71",
+      "computedHash": "a55d186d52c23ec13b567690f537e70486d13a388d9aab8c63384dae226289eb",
+      "skillPath": "skills/next-performance/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "tailwind-4-docs": {
+      "commit": "634ec184c36e495fae1d8cf7975df7e6969e3a89",
+      "computedHash": "263961b82698e3defdb26dd6a1b7328044517e67a3bbe91c1b33bb2a4273f4ee",
+      "skillPath": "skills/tailwind-4-docs/SKILL.md",
+      "source": "Lombiq/Tailwind-Agent-Skills",
+      "sourceType": "github"
+    },
+    "zod": {
+      "commit": "cf93c57cac89d6fc3e4194686000411567f5caf3",
+      "computedHash": "0dda8a9c32affa99f4981924798d7399f0f5bd3ecc37910cfc4b05f260f442cd",
+      "skillPath": "skills/.curated/zod/SKILL.md",
+      "source": "pproenca/dot-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

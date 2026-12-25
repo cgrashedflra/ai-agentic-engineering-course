@@ -1,0 +1,138 @@
+# Scope: Client Feedback App
+
+A sharer shares a link to a live web page or an image, and a client opens that link with no account, clicks a spot, and leaves a pinned comment with replies in threads.
+
+**Build approach:** Skateboard (ship the thinnest usable whole first, then grow it release by release).
+**Workflow:** Prototype (just build, then rely on its own self check and your own eye; nothing runs after it by default). The project default level of rigor. `/architect` is the recommended first stop for a feature with a real decision, but skippable when you already know the build. Any feature can carry its own tag (for example `· Beta`) to do more or less.
+
+_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is done._
+
+## At a glance
+
+| #   | Feature                         | Phase      | Status  |
+| --- | ------------------------------- | ---------- | ------- |
+| 1   | Stack and architecture          | Foundation | done    |
+| 2   | Coding standards and tooling    | Foundation | done    |
+| 3   | Data model                      | Foundation | planned |
+| 4   | Design system and UI foundation | Foundation | planned |
+| 5   | Sharer sign in                  | Release 1  | planned |
+| 6   | Client preview page             | Release 1  | planned |
+| 7   | Pin comments and replies        | Release 1  | planned |
+| 8   | Resolve comments                | Release 2  | planned |
+| 9   | Link controls                   | Release 2  | planned |
+| 10  | Email notifications             | Release 2  | planned |
+
+## Foundations
+
+### 1. Stack and architecture · done
+
+Spec: [0001](../specs/0001-stack-and-architecture.md)
+Code in: `package.json`, `src/app/`
+Decide the stack and scaffold a runnable project so every later feature builds on real structure (basis: foundations before features).
+**Done when:** the stack is recorded in a spec and the empty scaffold runs locally and passes build.
+
+- [x] Decide the stack (spec): `/architect stack and architecture`
+- [x] Scaffold from the decision: `/develop stack and architecture`
+
+### 2. Coding standards and tooling · done
+
+Spec: [0002](../specs/0002-coding-standards-and-tooling.md)
+Code in: `package.json`, `biome.json`, `lefthook.yml`, `AGENTS.md`
+Capture conventions, then install lint, format, and commit hooks from the real scaffolded project.
+**Done when:** root `AGENTS.md` reflects the real stack, and lint and format run clean.
+
+- [x] Capture conventions and tooling choices: `/audit`
+- [x] Install the tooling: `/develop tooling`
+      Note from the latest check: Biome, Lefthook, the format and typecheck scripts, and both hooks are in place, and lint, format check, and typecheck run clean.
+
+### 3. Data model · needs a decision
+
+Core entities for Release 1: sharer accounts, share links, comments with pin spots, replies, and a client name on each comment (basis: the data model is the costliest thing to redo).
+**Done when:** the entities support Release 1 and later releases without a breaking migration, and a pin stays tied to its spot when the view size changes.
+
+- [ ] Design it (spec): `/architect data model`
+
+### 4. Design system and UI foundation · needs a decision
+
+Visual language, layout, and base components so the preview page and the link list feel like one product, with keyboard use and focus handled from the start.
+**Done when:** `design.md` covers type, color, spacing, and components, and base components handle focus and keyboard use at WCAG AA level.
+
+- [ ] Design it (spec): `/architect design system and UI foundation`
+      Note from the latest check: `design.md`, the tokens in `src/app/globals.css`, and the landing pieces in `src/components/landing/` already exist, with visible focus rings and labelled controls. Reusable base components and a spec for this feature are still open, so this stays planned until you call it done.
+
+## Release 1: Smallest usable whole
+
+### 5. Sharer sign in · needs a decision · Beta
+
+A sharer creates an email and password account, signs in, and manages a simple list of their own share links, with no projects or folders yet (basis: sign in handles passwords, so this one feature carries a higher tier than the project default; links only keeps Release 1 small).
+**Done when:** a sharer can create an account, sign in and out, create a link to a live page or an uploaded image, and see that link in their list.
+
+- [ ] Design it (spec): `/architect sharer sign in`
+
+### 6. Client preview page · needs a decision
+
+The page a client opens from a shared link, showing the live web page or image with its pins visible, and no account asked for (basis: how to pin on a live page you do not own is a choice with no obvious answer yet).
+**Done when:** a client with the link can open the preview, see existing pins in the right spots, and reach every pin and control with a keyboard.
+
+- [ ] Design it (spec): `/architect client preview page`
+
+### 7. Pin comments and replies
+
+The core loop. A client adds a name, clicks a spot, and writes a comment. The sharer and the client reply in threads on that pin.
+**Done when:** a client can pin a comment with their name, anyone with the link can reply in that thread, pins stay correct when the view size changes, and empty and error states render clearly.
+
+- [ ] Build it: `/develop pin comments and replies`
+
+## Release 2: Grow the usable whole
+
+### 8. Resolve comments
+
+Let people mark a pin done once the fix lands, and reopen it if it is not right (basis: pin and reply alone ships a usable whole, so closing the loop can wait for the next release).
+**Done when:** the sharer or the client can mark a pin done and reopen it, done pins look different, and done pins can be hidden from the preview.
+
+- [ ] Build it: `/develop resolve comments`
+
+### 9. Link controls · needs a decision
+
+Give sharers simple control over a live link: turn comments off, or set a date after which the link stops working.
+**Done when:** a sharer can close comments or set an expiry date, a closed or expired link shows a clear message, and clients cannot comment on it.
+
+- [ ] Design it (spec): `/architect link controls`
+
+### 10. Email notifications · needs a decision
+
+Tell the sharer by email when a new comment or reply lands, so feedback does not sit unseen.
+**Done when:** the sharer gets an email on each new comment and reply, and the email leads back to the right pin.
+
+- [ ] Design it (spec): `/architect email notifications`
+
+## Deferred
+
+Out of scope for now, kept here so the plan stays honest.
+
+- **Projects and folders**: group links by client or project · needs a decision
+- **PDF files**: share PDF files as well as pages and images · needs a decision
+- **Password protected links**: ask for a password before the preview opens · needs a decision
+- **Product analytics**: count links shared and comments left · needs a decision
+- **Billing and plans**: charge later, once the core loop proves useful · needs a decision
+- **CI check workflow**: run lint, format check, and typecheck on the git host, since local hooks can be bypassed (from spec 0002)
+- **HTML formatting**: enable Biome's experimental HTML formatter if HTML files become part of the app (from spec 0002)
+
+## References
+
+### Project sources
+
+- Your answers in this scoping pass: live page and image previews, a shared link with no client account, pin and reply only in Release 1, a simple link list with no projects, updates in the app only, no link controls in Release 1, email and password accounts for sharers, and WCAG AA accessibility.
+
+### Practices and standards
+
+- Foundations before features, so stack, data model, and design choices land before screens depend on them.
+- Skateboard build approach: ship the smallest usable whole first, then grow it release by release.
+- WCAG AA: the accessibility target you picked, covering keyboard use, focus, and labels.
+
+## Legend
+
+- **Next step** is the first unticked box under a feature. A feature that needs a decision starts with `/architect`. Any other feature starts with `/develop`. Coding standards and tooling starts with `/audit`.
+- **Workflow tiers** set what runs after build. Prototype means nothing runs after it by default. Alpha adds a check of the real app. Beta adds tests. GA adds a fresh review and documentation. A tier tag beside a heading, such as `· Beta`, sets that one feature above or below the project default.
+- **Atomic build tasks** live in the spec, never here. Once a spec exists, this file carries only a short rollup of milestones.
+- **Status** moves from planned, to in progress, to done. Done means you call it done, at the point your tier suggests.
