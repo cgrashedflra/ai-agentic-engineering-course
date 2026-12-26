@@ -1,0 +1,84 @@
+{
+  "links": [
+    {
+      "component": "Avatar/Default",
+      "importPath": "@/components/ui/avatar",
+      "language": "react",
+      "name": "Avatar",
+      "notes": "initials avatar",
+      "source": "src/components/ui/avatar.tsx",
+      "template": "<Avatar name=\"Tariq Mahmud\" />"
+    },
+    {
+      "component": "Badge/Status",
+      "importPath": "@/components/ui/badge",
+      "language": "react",
+      "name": "Badge",
+      "notes": "status prop from State variant",
+      "source": "src/components/ui/badge.tsx",
+      "template": "<Badge status={State} />",
+      "values": {
+        "State": {
+          "In Review": "in-review",
+          "Open": "open",
+          "Resolved": "resolved"
+        }
+      }
+    },
+    {
+      "component": "Button/Destructive",
+      "importPath": "@/components/ui/button",
+      "language": "react",
+      "name": "Button",
+      "notes": "variant destructive",
+      "source": "src/components/ui/button.tsx",
+      "template": "<Button variant=\"destructive\">Delete review</Button>"
+    },
+    {
+      "component": "Button/Icon",
+      "importPath": "@/components/ui/button",
+      "language": "react",
+      "name": "Button",
+      "notes": "variant icon; accessible name required",
+      "source": "src/components/ui/button.tsx",
+      "template": "<Button variant=\"icon\" aria-label=\"Add\"><PlusIcon /></Button>"
+    },
+    {
+      "component": "Button/Primary",
+      "importPath": "@/components/ui/button",
+      "language": "react",
+      "name": "Button",
+      "notes": "variant primary; plum ink words on brand fill",
+      "source": "src/components/ui/button.tsx",
+      "template": "<Button variant=\"primary\">Start Review</Button>"
+    },
+    {
+      "component": "Button/Secondary",
+      "importPath": "@/components/ui/button",
+      "language": "react",
+      "name": "Button",
+      "notes": "variant secondary",
+      "source": "src/components/ui/button.tsx",
+      "template": "<Button variant=\"secondary\">Sign In</Button>"
+    },
+    {
+      "component": "Input/Comment",
+      "importPath": "@/components/ui/input",
+      "language": "react",
+      "name": "Input",
+      "notes": "variant comment",
+      "source": "src/components/ui/input.tsx",
+      "template": "<Input variant=\"comment\" label=\"Add a comment\" hideLabel placeholder=\"Add a comment…\" />"
+    },
+    {
+      "component": "Input/URL",
+      "importPath": "@/components/ui/input",
+      "language": "react",
+      "name": "Input",
+      "notes": "variant url",
+      "source": "src/components/ui/input.tsx",
+      "template": "<Input variant=\"url\" label=\"Paste your website or review link\" hideLabel placeholder=\"Paste your website or review link...\" />"
+    }
+  ],
+  "version": 1
+}

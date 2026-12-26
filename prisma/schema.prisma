@@ -1,0 +1,143 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TargetKind {
+  LIVE_PAGE
+  IMAGE
+}
+
+enum ActorKind {
+  SHARER
+  CLIENT
+}
+
+enum PinStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id               String      @id
+  name             String
+  email            String
+  emailVerified    Boolean     @default(false)
+  image            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  shareLinks       ShareLink[] @relation("ShareLinkOwner")
+  authoredComments Comment[]   @relation("CommentAuthor")
+  resolvedComments Comment[]   @relation("CommentResolver")
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model ShareLink {
+  id               String     @id @default(cuid())
+  ownerId          String
+  owner            User       @relation("ShareLinkOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  tokenHash        String     @unique
+  title            String?
+  targetKind       TargetKind
+  targetUrl        String?
+  imageStorageKey  String?
+  imageFileName    String?
+  imageContentType String?
+  imageSizeBytes   Int?
+  imageWidth       Int?
+  imageHeight      Int?
+  commentsClosedAt DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  comments         Comment[]
+
+  @@index([ownerId, createdAt])
+}
+
+model Comment {
+  id               String     @id @default(cuid())
+  shareLinkId      String
+  shareLink        ShareLink  @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+  parentId         String?
+  parent           Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          Comment[]  @relation("CommentReplies")
+  authorKind       ActorKind
+  authorUserId     String?
+  author           User?      @relation("CommentAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorName       String
+  body             String
+  pinX             Float?
+  pinY             Float?
+  status           PinStatus  @default(OPEN)
+  resolvedAt       DateTime?
+  resolvedByKind   ActorKind?
+  resolvedByUserId String?
+  resolver         User?      @relation("CommentResolver", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
+  resolvedByName   String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([shareLinkId, parentId, createdAt])
+}

@@ -1,17 +1,17 @@
 {
   "skills": {
-    "appwrite-cli": {
-      "commit": "6c5a1dd1b8b7d36213f74f96845bd5f26575480b",
-      "computedHash": "9d47f691eb40efcd98d86664dac5ca9c8bfca785901e0817b21d6cda4b9cb49d",
-      "skillPath": "skills/appwrite-cli/SKILL.md",
-      "source": "appwrite/skills",
+    "better-auth-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "source": "better-auth/skills",
       "sourceType": "github"
     },
-    "appwrite-typescript": {
-      "commit": "6c5a1dd1b8b7d36213f74f96845bd5f26575480b",
-      "computedHash": "27a5af695061d6a0711ede2f45d932dd1db9884665dfe0e269794b53e3fcb50e",
-      "skillPath": "skills/appwrite-typescript/SKILL.md",
-      "source": "appwrite/skills",
+    "better-auth-security-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+      "skillPath": "security/SKILL.md",
+      "source": "better-auth/skills",
       "sourceType": "github"
     },
     "brevo-guide": {
@@ -82,6 +82,34 @@
       "computedHash": "a55d186d52c23ec13b567690f537e70486d13a388d9aab8c63384dae226289eb",
       "skillPath": "skills/next-performance/SKILL.md",
       "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "prisma-cli": {
+      "commit": "2e495ae6e31ccd7cbca4433ef0a15b823653ca9a",
+      "computedHash": "410b5b91579a3a5c7588089c2ab6b0d92b85afe925cf0f3dff21ff527d815adf",
+      "skillPath": "prisma-cli/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-client-api": {
+      "commit": "2e495ae6e31ccd7cbca4433ef0a15b823653ca9a",
+      "computedHash": "74f1588304b61af83b53ab51f6cf3b53b1661fdbdc5f38e7e2c6d0fc354c6e61",
+      "skillPath": "prisma-client-api/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-driver-adapter-implementation": {
+      "commit": "2e495ae6e31ccd7cbca4433ef0a15b823653ca9a",
+      "computedHash": "6786760df68cf983505e8ea085c2ffa5253a0aa70c7b9ed72031d5f106d7d44f",
+      "skillPath": "prisma-driver-adapter-implementation/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-orm-setup": {
+      "commit": "2e495ae6e31ccd7cbca4433ef0a15b823653ca9a",
+      "computedHash": "9bdebd1700fb4b80d59d2fb4d5d64f3e8e4e12a96b218fa098a1c246f5b0d62b",
+      "skillPath": "prisma-orm-setup/SKILL.md",
+      "source": "prisma/skills",
       "sourceType": "github"
     },
     "tailwind-4-docs": {

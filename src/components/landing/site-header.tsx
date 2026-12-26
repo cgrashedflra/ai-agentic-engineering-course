@@ -77,7 +77,7 @@ export default function SiteHeader() {
           </a>
           <a
             href="#start-review"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-amber px-4 text-[15px] font-bold leading-6 text-white transition-colors hover:bg-brand focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-6 sm:text-[17px]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-amber px-4 text-[15px] font-bold leading-6 text-ink transition-colors hover:bg-brand focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-6 sm:text-[17px]"
           >
             Start Free
             <span aria-hidden="true">→</span>

@@ -13,6 +13,10 @@
     "prepare": "[ ! -e .git ] || lefthook install"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "^1.7.32",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "^1.7.32",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -23,9 +27,11 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "lefthook": "2.3.3",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },

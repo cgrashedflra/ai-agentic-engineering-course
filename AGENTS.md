@@ -23,7 +23,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Language and runtime**: TypeScript in strict mode, Bun 1.3.14 (`packageManager` in `package.json`)
 - **Framework**: Next.js 16.5.3 (App Router) with React 19.3.1
 - **Installed now**: Tailwind CSS v4 via `@tailwindcss/turbopack`, ESLint with `eslint-config-next`, Biome 2.6.12 for formatting, Lefthook 2.3.3 for Git hooks (see `docs/specs/0002-coding-standards-and-tooling.md`)
-- **Decided, not yet installed** (`docs/specs/0001-stack-and-architecture.md`): Zod, Prisma ORM on Prisma Postgres, Better Auth, Cloudflare R2, shadcn/ui, Vitest, Playwright, Vercel hosting
+- **Database and sign in**: Prisma ORM 7.10.1, `@prisma/client`, `@prisma/adapter-pg`, Better Auth 1.7.32, and `@better-auth/prisma-adapter` are installed. The schema and clients live in `prisma/` and `src/lib/` (see `prisma/AGENTS.md`).
+- **Decided, not yet installed** (`docs/specs/0001-stack-and-architecture.md`): Zod, Cloudflare R2, Vitest, Playwright, Vercel hosting. UI libraries follow the narrower rule in spec 0004 (see Rules).
 - **Email**: deferred to Release 2, so no email tool is installed yet
 
 ## Build approach
@@ -45,13 +46,15 @@ bun run typecheck
 
 `bun run format` writes formatting fixes with Biome, and `bun run format:check` only checks. `bun run typecheck` runs `tsc --noEmit`. No test script exists yet. `bun install` runs the `prepare` script, which installs the Git hooks through Lefthook when a `.git` folder or file is present and skips cleanly when it is not.
 
+`DATABASE_URL` must be set before any command imports `src/lib/prisma.ts`, because that module throws at import time when the value is absent. Use the placeholder in `.env.example` as the shape for your local `.env` value, and keep real values out of git.
+
 Hooks live in `lefthook.yml`. The `pre-commit` hook formats staged files with Biome, stages the fixes automatically, and then runs ESLint on staged JavaScript and TypeScript files, so a lint failure blocks the commit. The `pre-push` hook runs `bun run lint`, `bun run format:check`, and `bun run typecheck` in that order across the whole project and blocks the push on the first failure. The pre-commit jobs skip cleanly when no staged files match. The pre-push jobs have no staged file filter, so they run across the whole project on every push attempt.
 
 - There is no CI workflow yet, and the Lefthook hooks are local only and can be bypassed with `--no-verify`. Run `bun run lint`, `bun run format:check`, and `bun run typecheck` by hand when you need that check to count.
 
 ## Specs
 
-Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs/scope/scope.md`.
+Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs/scope/scope.md`. Larger specs may use a numbered folder with an `index.md` entry file, as in `docs/specs/0004-design-system-and-ui-foundation/`.
 
 ## Rules
 
@@ -65,5 +68,21 @@ Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs
 - **FigCraft inspection**: When you need facts from a FigCraft design (sizes, positions, spacing, fonts, effects, fills, layout, variables, components), read them with `tools.figcraft.inspect_document`, `tools.figcraft.get_node`, or `tools.figcraft.design_context` — do not take a `screenshot` to find that information. Use `screenshot` only when you actually need to see the visual result.
 - **Pattern, Functional and Immutable**: Pure functions by default, so the same input always gives the same output with no side effects. Keep data immutable with `const` and `readonly`, never mutate in place, hold no shared mutable state, and push side effects to the edges where they stay explicit.
 - Prefer composition over inheritance and plain functions over classes where a plain function works, and `map`, `filter`, and `reduce` over imperative loops where that reads better. Represent absence with explicit `undefined` unions rather than `null`, return errors explicitly for expected failures rather than throwing, and test pure functions with plain input and output checks.
+- Shared UI parts in `src/components/ui` are built from FigCraft values. Do not add shadcn/ui, Radix UI, or an icon library dependency for them. A library may enter only when a consuming feature needs complex behaviour by name, and then it is restyled in full to match FigCraft (see `src/components/ui/AGENTS.md` and `docs/specs/0004-design-system-and-ui-foundation/index.md`).
+
+## Agent skills
+
+- [prisma-cli](.agents/skills/prisma-cli/): `prisma/skills`, Prisma 7 commands for migrate, generate, db, studio, and mcp
+- [prisma-client-api](.agents/skills/prisma-client-api/): `prisma/skills`, Prisma Client queries and transactions
+- [prisma-driver-adapter-implementation](.agents/skills/prisma-driver-adapter-implementation/): `prisma/skills`, driver adapter work for the Postgres adapter in use
+- [prisma-orm-setup](.agents/skills/prisma-orm-setup/): `prisma/skills`, setup and connection repair while keeping this app on Prisma 7
+- [better-auth-best-practices](.agents/skills/better-auth-best-practices/): `better-auth/skills`, Better Auth server and client setup, database adapters, sessions, and plugins
+- [better-auth-security-best-practices](.agents/skills/better-auth-security-best-practices/): `better-auth/skills`, rate limits, secrets, CSRF, trusted origins, and secure cookies
+- MCP servers: Prisma MCP server (recommended)
+
+## Context files
+
+- [prisma/AGENTS.md](prisma/AGENTS.md) (data layer rules for the schema, migrations, database client, and sign in config)
+- [src/components/ui/AGENTS.md](src/components/ui/AGENTS.md) (shared UI part rules and the FigCraft source of truth flow)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

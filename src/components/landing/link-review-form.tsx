@@ -90,7 +90,7 @@ export default function LinkReviewForm() {
         />
         <button
           type="submit"
-          className="inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-8 text-[17px] font-bold leading-6 text-white transition-colors hover:bg-brand-hover focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand active:bg-brand-hover sm:h-[54px]"
+          className="inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand px-8 text-[17px] font-bold leading-6 text-ink transition-colors hover:bg-brand-hover focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand active:bg-brand-hover sm:h-[54px]"
         >
           Start Review
           <span aria-hidden="true">→</span>

@@ -13,8 +13,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | --- | ------------------------------- | ---------- | ------- |
 | 1   | Stack and architecture          | Foundation | done    |
 | 2   | Coding standards and tooling    | Foundation | done    |
-| 3   | Data model                      | Foundation | planned |
-| 4   | Design system and UI foundation | Foundation | planned |
+| 3   | Data model                      | Foundation | done    |
+| 4   | Design system and UI foundation | Foundation | done    |
 | 5   | Sharer sign in                  | Release 1  | planned |
 | 6   | Client preview page             | Release 1  | planned |
 | 7   | Pin comments and replies        | Release 1  | planned |
@@ -45,20 +45,33 @@ Capture conventions, then install lint, format, and commit hooks from the real s
 - [x] Install the tooling: `/develop tooling`
       Note from the latest check: Biome, Lefthook, the format and typecheck scripts, and both hooks are in place, and lint, format check, and typecheck run clean.
 
-### 3. Data model · needs a decision
+### 3. Data model · done
 
+Spec: [0003](../specs/0003-data-model.md)
+Code in: `prisma/schema.prisma`, `prisma/migrations/`, `prisma7.config.ts`, `src/lib/`
 Core entities for Release 1: sharer accounts, share links, comments with pin spots, replies, and a client name on each comment (basis: the data model is the costliest thing to redo).
 **Done when:** the entities support Release 1 and later releases without a breaking migration, and a pin stays tied to its spot when the view size changes.
 
-- [ ] Design it (spec): `/architect data model`
+- [x] Design it (spec): `/architect data model`
+- [x] Build it: `/develop data model`
+  - [x] Install Prisma tooling and generate the Better Auth core schema, satisfies **AC-1**, **AC-8**, **AC-10**
+  - [x] Write the ShareLink and Comment schema with enums, relations, and indexes, satisfies **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-7**, **AC-9**, **AC-10**
+  - [x] Land the first migration with row checks and the parent trigger, satisfies **AC-2**, **AC-4**, **AC-5**, **AC-6**, **AC-7**
+  - [x] Apply the migration and verify inserts, rejections, lookup, and cascades, satisfies **AC-3**, **AC-5**, **AC-8**, **AC-9**
 
-### 4. Design system and UI foundation · needs a decision
+### 4. Design system and UI foundation · done
 
+Spec: [0004](../specs/0004-design-system-and-ui-foundation/index.md)
+Code in: `design.md`, `src/app/globals.css`, `src/components/ui/`, `src/components/landing/`
 Visual language, layout, and base components so the preview page and the link list feel like one product, with keyboard use and focus handled from the start.
 **Done when:** `design.md` covers type, color, spacing, and components, and base components handle focus and keyboard use at WCAG AA level.
 
-- [ ] Design it (spec): `/architect design system and UI foundation`
-      Note from the latest check: `design.md`, the tokens in `src/app/globals.css`, and the landing pieces in `src/components/landing/` already exist, with visible focus rings and labelled controls. Reusable base components and a spec for this feature are still open, so this stays planned until you call it done.
+- [x] Design it (spec): `/architect design system and UI foundation`
+- [x] Build it: /develop design system and UI foundation
+  - [x] M1: Verify FigCraft values (with backup copy and deferred Pattern B note) and apply contrast rulings in the file — satisfies **AC-1**, **AC-6**
+  - [x] M2: Mirror full tokens into `src/app/globals.css`, record the mapping table, and update `design.md` — satisfies **AC-2**, **AC-6**, **AC-11**
+  - [x] M3: Add the custom SVG icon module and build `Button` + `Input` in `src/components/ui` with states, focus rings, and linked errors — satisfies **AC-3**, **AC-4**, **AC-5**, **AC-8**
+  - [x] M4: Build `Badge` + `Avatar`, apply plum ink word color on landing brand buttons, export `figcraft.connect.json`, and pass lint, format, typecheck, automated/visual checks, and boundary audits — satisfies **AC-3**, **AC-5**, **AC-6**, **AC-7**, **AC-9**, **AC-10**, **AC-11**
 
 ## Release 1: Smallest usable whole
 
@@ -117,6 +130,7 @@ Out of scope for now, kept here so the plan stays honest.
 - **Billing and plans**: charge later, once the core loop proves useful · needs a decision
 - **CI check workflow**: run lint, format check, and typecheck on the git host, since local hooks can be bypassed (from spec 0002)
 - **HTML formatting**: enable Biome's experimental HTML formatter if HTML files become part of the app (from spec 0002)
+- **Landing move onto base parts**: rebuild the landing pieces on the shared parts in `src/components/ui` and retire inline focus strings (from spec 0004)
 
 ## References
 
