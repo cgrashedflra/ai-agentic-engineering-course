@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { signOut, useSession } from "@/lib/auth-client";
 
 const navLinkClass =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[17px] font-medium leading-6 text-ink transition-colors hover:text-brand-secondary focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -36,6 +38,16 @@ export function LogoMark({ className = "h-[52px] w-[52px]" }: { className?: stri
 
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const router = useRouter();
+  const { data: session } = useSession();
+  const user = session?.user;
+
+  async function onSignOut() {
+    setMenuOpen(false);
+    await signOut();
+    router.refresh();
+    router.push("/");
+  }
 
   return (
     <header className="relative z-30 mx-auto w-full max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-16">
@@ -69,19 +81,42 @@ export default function SiteHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <a
-            href="#start-review"
-            className="hidden min-h-11 items-center rounded-full bg-surface px-6 text-[17px] font-bold leading-6 text-ink shadow-sm transition-colors hover:bg-warm focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex"
-          >
-            Sign In
-          </a>
-          <a
-            href="#start-review"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-amber px-4 text-[15px] font-bold leading-6 text-ink transition-colors hover:bg-brand focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-6 sm:text-[17px]"
-          >
-            Start Free
-            <span aria-hidden="true">→</span>
-          </a>
+          {user ? (
+            <>
+              <span className="hidden max-w-40 truncate text-[17px] font-bold leading-6 text-ink md:inline">
+                {user.name}
+              </span>
+              <a
+                href="/links"
+                className="inline-flex min-h-11 items-center rounded-full bg-surface px-6 text-[17px] font-bold leading-6 text-ink shadow-sm transition-colors hover:bg-warm focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                My links
+              </a>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-brand-amber px-4 text-[15px] font-bold leading-6 text-ink transition-colors hover:bg-brand focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-6 sm:text-[17px]"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <a
+                href="/sign-in"
+                className="hidden min-h-11 items-center rounded-full bg-surface px-6 text-[17px] font-bold leading-6 text-ink shadow-sm transition-colors hover:bg-warm focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex"
+              >
+                Sign In
+              </a>
+              <a
+                href="/sign-up"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-amber px-4 text-[15px] font-bold leading-6 text-ink transition-colors hover:bg-brand focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-6 sm:text-[17px]"
+              >
+                Start Free
+                <span aria-hidden="true">→</span>
+              </a>
+            </>
+          )}
           <button
             type="button"
             aria-expanded={menuOpen}
@@ -151,13 +186,33 @@ export default function SiteHeader() {
           >
             Resources
           </a>
-          <a
-            href="#start-review"
-            onClick={() => setMenuOpen(false)}
-            className="mt-2 flex min-h-11 items-center rounded-2xl bg-warm px-4 text-[17px] font-bold text-ink hover:bg-peach-soft focus-visible:outline-[3px] focus-visible:outline-brand sm:hidden"
-          >
-            Sign In
-          </a>
+          {user ? (
+            <>
+              <a
+                href="/links"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-2xl px-4 text-[17px] font-medium text-ink hover:bg-warm focus-visible:outline-[3px] focus-visible:outline-brand"
+              >
+                My links
+              </a>
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="mt-2 flex min-h-11 w-full cursor-pointer items-center rounded-2xl bg-warm px-4 text-left text-[17px] font-bold text-ink hover:bg-peach-soft focus-visible:outline-[3px] focus-visible:outline-brand sm:hidden"
+              >
+                Sign out
+              </button>
+              <p className="px-4 py-2 text-[17px] font-bold text-ink sm:hidden">{user.name}</p>
+            </>
+          ) : (
+            <a
+              href="/sign-in"
+              onClick={() => setMenuOpen(false)}
+              className="mt-2 flex min-h-11 items-center rounded-2xl bg-warm px-4 text-[17px] font-bold text-ink hover:bg-peach-soft focus-visible:outline-[3px] focus-visible:outline-brand sm:hidden"
+            >
+              Sign In
+            </a>
+          )}
         </nav>
       ) : null}
     </header>

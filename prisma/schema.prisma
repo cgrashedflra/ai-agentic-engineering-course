@@ -97,6 +97,7 @@ model ShareLink {
   id               String     @id @default(cuid())
   ownerId          String
   owner            User       @relation("ShareLinkOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  clientRequestId  String?
   tokenHash        String     @unique
   title            String?
   targetKind       TargetKind
@@ -114,6 +115,7 @@ model ShareLink {
   comments         Comment[]
 
   @@index([ownerId, createdAt])
+  @@unique([ownerId, clientRequestId])
 }
 
 model Comment {

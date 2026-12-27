@@ -1,0 +1,59 @@
+# Shared server logic
+
+## Overview
+
+This folder holds the server logic for sign in, sessions, share links, validation, public tokens, and image storage. Pure helpers that browser and server code both need live here in files with `shared` in the name. Server only files import the database client, the sign in library, Sharp, or the storage client, and they must never be imported from client code.
+
+## Key files
+
+- `src/lib/auth.ts` configures Better Auth on the Prisma client from `src/lib/prisma.ts`. It reads `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`, computes trusted origins, turns on email and password sign in with rate limiting on, sets the session span and password bounds from `src/lib/auth-shared.ts`, normalizes emails in a before hook, derives the stored name in a user create hook, and adds the `nextCookies()` plugin.
+- `src/lib/auth-shared.ts` holds pure helpers with no server imports, so forms and server code share them. It owns `normalizeEmail`, `deriveSharerName`, `validateReturnTarget`, and `computeTrustedOrigins`, plus the session and password constants.
+- `src/lib/auth-client.ts` creates the browser sign in client and exports `signIn`, `signUp`, `signOut`, and `useSession` for client components.
+- `src/lib/session.ts` reads the current session on the server through `auth.api.getSession`. It exports `getSessionUser`, `signInRedirectFor`, and `requireSessionUser`, which redirects to the sign in page with a validated return target and a session ended reason when no session exists.
+- `src/lib/validation.ts` owns the Zod schemas for server inputs. It exports `normalizedEmailSchema`, `passwordSchema`, `createWebLinkSchema`, `uploadUrlSchema`, `confirmImageLinkSchema`, and `linkCursorSchema`, plus `fieldErrorsFromZod` to turn schema failures into field messages.
+- `src/lib/links-shared.ts` holds pure link helpers with no server imports. It owns web address normalization, title defaults, image file name cleaning, claimed image checks, image type sniffing from bytes, staging key parsing, and the title, size, and pixel limit constants.
+- `src/lib/links.ts` does the server link work. It exports `createWebLinkForUser`, `confirmImageLinkForUser`, and `listLinksForUser`. Image confirmation accepts an injected storage port and defaults to the R2 port in `src/lib/storage.ts`. Sharp parses image dimensions on the server during confirmation.
+- `src/lib/public-token.ts` makes public tokens from 32 random bytes, hashes tokens with SHA256 in hex text, and builds the public link from the `BETTER_AUTH_URL` origin plus `/r/` plus the token.
+- `src/lib/storage.ts` talks to Cloudflare R2 through the AWS S3 client. It exports `isStorageConfigured`, `createStagingUploadUrl`, and `r2StoragePort` with object read, copy, and delete operations. An `R2_ENDPOINT` value overrides the default R2 endpoint and turns on path style addressing, which the fake storage server in `e2e/fake-s3-server.mjs` relies on.
+- `src/lib/*.test.ts` holds the Vitest tests for this folder. Tests sit beside the module they cover, and `src/lib/links-integration.test.ts` exercises link creation, confirmation, and listing with injected storage.
+
+## Commands
+
+```bash
+bun run test
+```
+
+## Conventions
+
+- Pure helpers that client code needs live in `src/lib/auth-shared.ts` and `src/lib/links-shared.ts`. Keep those files free of server imports, database access, and storage calls so forms can import them safely.
+- The owner of a link always comes from the verified session. Functions in `src/lib/links.ts` take a user id from the caller, never from form input, and every link read and write filters by that owner.
+- One create attempt carries one `clientRequestId` made in the browser. A retry of the same attempt reuses that id, and a fresh attempt made on purpose gets a fresh id. Creation looks up owner plus `clientRequestId` first and returns `alreadyCreated` with no new row and no public link when a row exists. A unique race maps to the same result.
+- The plain public token appears only in the creation result handed back once to the sharer. Only its hash is stored in `tokenHash`. Never store or log the plain token, a hashed token, a session token, a signed upload address, storage credentials, or the auth secret.
+- Server inputs pass through the Zod schemas in `src/lib/validation.ts` before link work runs. Browser checks stay as a first pass only, and the server rejects input that breaks the same rules.
+- Claimed image type and size from the browser are preliminary only. Image confirmation reads the staged object bytes, sniffs the real type from those bytes, and parses width and height with Sharp under the pixel limit. The sniffed type must match the staging key ending and the parsed format.
+- Image confirmation copies the verified object from its staging key to a final key under `images/<userId>/` with the same object id, saves the row pointing at the final key, and then deletes the staged object. No row exists until confirmation succeeds. A failed staged deletion leaves only an orphan staging object.
+- Listing returns only the signed in sharer links, newest first by `createdAt` with the row id as tiebreak, capped at 100 rows with a cursor for later pages. List items carry title, target kind, target words in plain text, and creation date. They never carry a public token, a token hash, or a storage key.
+- Emails are trimmed and lowered in case before lookup and storage. The stored name is derived on the server from the email local part with a fallback of `Sharer`, and it overrides any name sent by the client. Password length rules live in the library config constants in `src/lib/auth-shared.ts`, not in the browser alone.
+- Return targets pass through `validateReturnTarget` and must name `/links` or a path under `/links/`. Anything else falls back to `/links`. Trusted origins are computed as exact origins only, and values with a wildcard never enter the trusted set.
+
+## Gotchas
+
+- Importing `src/lib/prisma.ts` throws when `DATABASE_URL` is unset. The auth, session, and link modules reach that client, so tests and dev runs that touch them need the value present and a generated client. See `prisma/AGENTS.md`.
+- Sign in work also needs `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in the environment. Image uploads need `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME`. `.env.example` holds placeholders for all of these values.
+- Public links are minted under `/r/` but no reader route exists yet, so a created public link returns a not found response until the preview page feature ships that route. See `src/app/AGENTS.md`.
+- A signed upload address is a bearer secret that lasts 5 minutes. Anyone holding it can PUT to the staging key until it expires, so confirmation trusts only the bytes it reads at confirmation time. Keep signed addresses out of logs.
+- The R2 bucket stays private. Bucket setup, scoped credentials, and the CORS rule that allows PUT from approved app origins live outside this code and are recorded in spec 0005. No object storage code deletes stored objects when a database row is deleted. The feature that deletes a link will own object removal first.
+- Playwright starts `e2e/fake-s3-server.mjs` and passes test storage values to the dev server when `R2_BUCKET_NAME` is unset. See `playwright.config.ts` before you change storage tests.
+
+## Agent skills
+
+- [cf-cli](../../.agents/skills/cf-cli/): `cloudflare/skills`, Cloudflare CLI guidance for R2 bucket work in this area
+- [sharp](../../.agents/skills/sharp/): `clasen/skills`, Sharp image processing for server side metadata parsing in this area
+
+## Related specs
+
+- `docs/specs/0005-sharer-sign-in/index.md` records the sign in, link, upload, and security rules for this folder.
+- `docs/specs/0003-data-model.md` records the tables and migration checks behind these functions.
+- `docs/specs/0001-stack-and-architecture.md` records the stack choices behind this layer.
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

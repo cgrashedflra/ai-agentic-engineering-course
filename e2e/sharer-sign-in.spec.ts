@@ -1,0 +1,212 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const PASSWORD = "correct-horse-1";
+
+function uniqueEmail(): string {
+  return `sharer-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}@example.com`;
+}
+
+function derivedName(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  return local
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+async function fillEmailAndPassword(page: Page, email: string, password: string): Promise<void> {
+  const emailField = page.locator('form input[type="email"]:visible');
+  await expect.poll(async () => emailField.count()).toBe(1);
+  const passwordField = page.locator('form input[type="password"]:visible');
+  await emailField.fill(email);
+  await expect(emailField).toHaveValue(email);
+  await passwordField.fill(password);
+  await expect(passwordField).toHaveValue(password);
+}
+
+async function signUp(page: Page, email: string): Promise<void> {
+  await page.goto("/sign-up");
+  await fillEmailAndPassword(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
+async function signOut(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await expect(page.getByRole("link", { name: "Sign In" }).first()).toBeVisible();
+}
+
+test("create account lands in the app and sign out returns to the signed out header", async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await expect(page).toHaveURL(/\/links$/);
+  await expect(page.getByRole("heading", { name: "Your links" })).toBeVisible();
+  await expect(page.getByText("Your first link is one paste away")).toBeVisible();
+  await expect(page.getByText(derivedName(email)).first()).toBeVisible();
+
+  await signOut(page);
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("wrong password and unknown email show one generic message", async ({ page }) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await expect(page).toHaveURL(/\/links$/);
+  await signOut(page);
+
+  await page.goto("/sign-in");
+  await fillEmailAndPassword(page, email, "wrong-password-1");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("That email or password is not correct.")).toBeVisible();
+
+  // covers: AC-2, AC-12
+  const passwordField = page.getByLabel("Password");
+  await expect(passwordField).toHaveAttribute("aria-invalid", "true");
+  const describedBy = await passwordField.getAttribute("aria-describedby");
+  expect(describedBy).toBeTruthy();
+  const describedByIds = (describedBy ?? "").split(/\s+/).filter(Boolean);
+  const linkedTexts = await Promise.all(
+    describedByIds.map((id) => page.locator(`[id="${id}"]`).textContent()),
+  );
+  expect(linkedTexts.join(" ")).toContain("That email or password is not correct.");
+
+  await fillEmailAndPassword(page, uniqueEmail(), "wrong-password-1");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("That email or password is not correct.")).toBeVisible();
+});
+
+test("signed out visit to a protected page redirects and returns after sign in", async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await expect(page).toHaveURL(/\/links$/);
+  await signOut(page);
+
+  await page.goto("/links/new");
+  await expect(page).toHaveURL(/\/sign-in\?/);
+  await expect(page.getByText("Your session has ended. Sign in again to continue.")).toBeVisible();
+
+  await fillEmailAndPassword(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/links\/new$/);
+  await expect(page.getByRole("heading", { name: "Create a link" })).toBeVisible();
+});
+
+test("landing link is kept through sign up, then created and shown once in the list", async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await page.goto("/");
+  await page.getByLabel("Paste your website or review link").fill("example.com/pricing");
+  await page.getByRole("button", { name: /Start Review/ }).click();
+  await expect(page).toHaveURL(/\/sign-in\?redirectTo=/);
+
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?redirectTo=/);
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await fillEmailAndPassword(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL(/\/links\/new$/);
+  await expect(page.getByLabel("Web address")).toHaveValue("https://example.com/pricing");
+  await expect(page.getByLabel(/Title/)).toHaveValue("example.com");
+
+  await page.getByRole("button", { name: "Create link" }).click();
+  await expect(page.getByRole("heading", { name: "Your link is ready" })).toBeVisible();
+  await expect(page.getByText("Keep this link now. You will not see it again.")).toBeVisible();
+  const publicLink = page.getByText(/\/r\//);
+  await expect(publicLink).toBeVisible();
+  const shownUrl = (await publicLink.first().textContent()) ?? "";
+  expect(shownUrl).toMatch(/\/r\/[A-Za-z0-9_-]{43}/);
+  const notYetLive = await page.request.get(shownUrl.trim());
+  expect(notYetLive.status()).toBe(404);
+
+  await page.getByRole("link", { name: "See your links" }).click();
+  await expect(page).toHaveURL(/\/links$/);
+  await expect(page.getByText("example.com", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("listitem").getByText("Live page", { exact: true })).toBeVisible();
+  await expect(page.getByText("https://example.com/pricing")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/\/r\//)).toHaveCount(0);
+});
+
+test("case variant emails reach one account on the server", async ({ page }) => {
+  const email = uniqueEmail();
+  const upperEmail = email.toUpperCase();
+
+  const created = await page.request.post("/api/auth/sign-up/email", {
+    data: { email: `  ${upperEmail}  `, password: PASSWORD, name: "Case Test" },
+  });
+  expect(created.status()).toBe(200);
+
+  const duplicate = await page.request.post("/api/auth/sign-up/email", {
+    data: { email, password: PASSWORD, name: "Case Test" },
+  });
+  expect(duplicate.status()).toBeGreaterThanOrEqual(400);
+  expect(duplicate.status()).toBeLessThan(500);
+
+  const signedIn = await page.request.post("/api/auth/sign-in/email", {
+    data: { email: upperEmail, password: PASSWORD },
+    headers: { Origin: "http://localhost:3000" },
+  });
+  expect(signedIn.status()).toBe(200);
+});
+
+// covers: AC-6
+test("tampered return target lands on the links list and never off the app", async ({ page }) => {
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await expect(page).toHaveURL(/\/links$/);
+  await signOut(page);
+
+  await page.goto("/sign-in?redirectTo=https://evil.example/links");
+  await fillEmailAndPassword(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(/\/links$/);
+  expect(page.url()).toContain("localhost:3000");
+});
+
+test("server rejects a short password even when browser checks are bypassed", async ({ page }) => {
+  const response = await page.request.post("/api/auth/sign-up/email", {
+    data: {
+      email: uniqueEmail(),
+      password: "short",
+      name: "Bypass",
+    },
+  });
+  expect(response.status()).toBe(400);
+});
+
+test("image link journey against test storage", async ({ page }) => {
+  test.skip(
+    !process.env.R2_BUCKET_NAME || !process.env.R2_ACCOUNT_ID,
+    "Image storage is not configured in this environment.",
+  );
+  const email = uniqueEmail();
+  await signUp(page, email);
+  await expect(page).toHaveURL(/\/links$/);
+
+  await page.goto("/links/new");
+  await page.getByRole("button", { name: "Image" }).click();
+
+  const onePixelPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+    "base64",
+  );
+  await page.getByLabel("Image file").setInputFiles({
+    name: "sample.png",
+    mimeType: "image/png",
+    buffer: onePixelPng,
+  });
+  await page.getByRole("button", { name: "Upload and create link" }).click();
+  await expect(page.getByRole("heading", { name: "Your link is ready" })).toBeVisible();
+
+  await page.getByRole("link", { name: "See your links" }).click();
+  await expect(page.getByText("Image", { exact: true })).toBeVisible();
+  await expect(page.getByText("sample.png")).toBeVisible();
+});

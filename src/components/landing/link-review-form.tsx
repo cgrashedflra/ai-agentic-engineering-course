@@ -1,26 +1,17 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
+import { useSession } from "@/lib/auth-client";
+import { PENDING_LINK_STORAGE_KEY, normalizeWebUrl } from "@/lib/links-shared";
 
-type FormState =
-  { kind: "idle" } | { kind: "error"; message: string } | { kind: "ready"; link: string };
-
-function toReviewLink(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const url = new URL(candidate);
-    if (!url.hostname.includes(".")) return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
+type FormState = { kind: "idle" } | { kind: "error"; message: string };
 
 export default function LinkReviewForm() {
   const inputId = useId();
   const messageId = useId();
+  const router = useRouter();
+  const { data: session } = useSession();
   const [link, setLink] = useState("");
   const [state, setState] = useState<FormState>({ kind: "idle" });
 
@@ -35,7 +26,7 @@ export default function LinkReviewForm() {
       });
       return;
     }
-    const reviewLink = toReviewLink(link);
+    const reviewLink = normalizeWebUrl(link);
     if (!reviewLink) {
       setState({
         kind: "error",
@@ -43,7 +34,16 @@ export default function LinkReviewForm() {
       });
       return;
     }
-    setState({ kind: "ready", link: reviewLink });
+    try {
+      window.sessionStorage.setItem(PENDING_LINK_STORAGE_KEY, reviewLink);
+    } catch {
+      // Storage can be unavailable. The sharer can paste the link again after sign in.
+    }
+    if (session?.user) {
+      router.push("/links/new");
+    } else {
+      router.push(`/sign-in?redirectTo=${encodeURIComponent("/links/new")}`);
+    }
   }
 
   return (
@@ -104,16 +104,6 @@ export default function LinkReviewForm() {
           className="mt-3 text-center text-sm font-bold leading-5 text-error sm:text-left sm:pl-6"
         >
           {state.message}
-        </p>
-      ) : null}
-
-      {state.kind === "ready" ? (
-        <p
-          role="status"
-          className="mt-3 text-center text-sm font-bold leading-5 text-ink sm:text-left sm:pl-6"
-        >
-          <span className="text-resolved">Ready when you are.</span>{" "}
-          <span className="break-all font-medium text-ink-soft">{state.link}</span>
         </p>
       ) : null}
     </div>

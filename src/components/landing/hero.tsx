@@ -310,7 +310,10 @@ export default function Hero() {
             project — instantly.
           </p>
 
-          <div id="start-review" className="mt-8 flex w-full justify-center scroll-mt-8 lg:mt-5">
+          <div
+            id="start-review"
+            className="relative z-20 mt-8 flex w-full justify-center scroll-mt-8 lg:mt-5"
+          >
             <LinkReviewForm />
           </div>
         </div>

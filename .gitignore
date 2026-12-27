@@ -46,3 +46,6 @@ next-env.d.ts
 
 # generated Prisma client (regenerate with `bunx prisma generate`)
 /src/generated/prisma/
+
+#prompts
+.prompts 

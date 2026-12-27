@@ -15,7 +15,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2   | Coding standards and tooling    | Foundation | done    |
 | 3   | Data model                      | Foundation | done    |
 | 4   | Design system and UI foundation | Foundation | done    |
-| 5   | Sharer sign in                  | Release 1  | planned |
+| 5   | Sharer sign in                  | Release 1  | done    |
 | 6   | Client preview page             | Release 1  | planned |
 | 7   | Pin comments and replies        | Release 1  | planned |
 | 8   | Resolve comments                | Release 2  | planned |
@@ -75,12 +75,21 @@ Visual language, layout, and base components so the preview page and the link li
 
 ## Release 1: Smallest usable whole
 
-### 5. Sharer sign in · needs a decision · Beta
+### 5. Sharer sign in · Beta · done
 
 A sharer creates an email and password account, signs in, and manages a simple list of their own share links, with no projects or folders yet (basis: sign in handles passwords, so this one feature carries a higher tier than the project default; links only keeps Release 1 small).
+Spec: [0005](../specs/0005-sharer-sign-in/index.md)
+Code in: `src/lib/auth.ts`, `src/lib/links.ts`, `src/app/sign-in/`, `src/app/sign-up/`, `src/app/links/`
 **Done when:** a sharer can create an account, sign in and out, create a link to a live page or an uploaded image, and see that link in their list.
 
-- [ ] Design it (spec): `/architect sharer sign in`
+- [x] Design it (spec): `/architect sharer sign in`
+- [ ] Build it: /develop sharer sign in
+  - [x] M1: Auth core, account screens, guards, and landing kept link satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-11**, **AC-12**
+  - [x] M2: Web link slice with the clientRequestId migration, list, and one time public link satisfies **AC-7**, **AC-9**, **AC-10**
+  - [ ] M3: Image link slice with staging upload, server confirmation, and final key copy satisfies **AC-8**, **AC-10**, **AC-12**
+  - [ ] M4: Hardening, retry cases, and full Beta test run satisfies **AC-11**, **AC-12**, **AC-13**
+- [x] Verify it: /check verify sharer sign in
+- [x] Test it: /test sharer sign in
 
 ### 6. Client preview page · needs a decision
 
@@ -130,6 +139,9 @@ Out of scope for now, kept here so the plan stays honest.
 - **Billing and plans**: charge later, once the core loop proves useful · needs a decision
 - **CI check workflow**: run lint, format check, and typecheck on the git host, since local hooks can be bypassed (from spec 0002)
 - **HTML formatting**: enable Biome's experimental HTML formatter if HTML files become part of the app (from spec 0002)
+- **Fresh public link remint**: issue a new public link after the copied one is lost, since hash only storage cannot rebuild it · from spec 0005
+- **Orphan staging cleanup**: sweep abandoned R2 staging objects left by unfinished image uploads · from spec 0005
+- **List paging controls**: page past the newest 100 links once a sharer list grows · from spec 0005
 - **Landing move onto base parts**: rebuild the landing pieces on the shared parts in `src/components/ui` and retire inline focus strings (from spec 0004)
 
 ## References

@@ -14,11 +14,25 @@
       "source": "better-auth/skills",
       "sourceType": "github"
     },
+    "blocknote": {
+      "commit": "5bf36074d2ae96d39a8ab9850736361deb9d4fc4",
+      "computedHash": "401c3c858ca98f7849bb393c09e80632f2566dd60af5632631606686cdfc6ca3",
+      "skillPath": "blocknote/SKILL.md",
+      "source": "clasen/skills",
+      "sourceType": "github"
+    },
     "brevo-guide": {
       "commit": "31831c4c317ebf140ce642bd69861638c3b9d050",
       "computedHash": "6d56cacfdda12c1c6ce8882b8467a805f8c1940c71d00a87450b819eb1588fa6",
       "skillPath": "skills/brevo-guide/SKILL.md",
       "source": "getbrevo/brevo-skills",
+      "sourceType": "github"
+    },
+    "cf-cli": {
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "computedHash": "8e98793542b60a7c4a12496e90915ef4cf6d55fe8707061429cb4b0d6c6b0f3c",
+      "skillPath": "skills/cf-cli/SKILL.md",
+      "source": "cloudflare/skills",
       "sourceType": "github"
     },
     "docker-compose-patterns": {
@@ -56,6 +70,20 @@
       "source": "getbrevo/brevo-skills",
       "sourceType": "github"
     },
+    "heavy-planner": {
+      "commit": "5bf36074d2ae96d39a8ab9850736361deb9d4fc4",
+      "computedHash": "8d39460f10648da5a8eb0d1e405f795ae6e5902abfa6201a5fcb4fc0a55acece",
+      "skillPath": "heavy-planner/SKILL.md",
+      "source": "clasen/skills",
+      "sourceType": "github"
+    },
+    "namecheap-domains": {
+      "commit": "5bf36074d2ae96d39a8ab9850736361deb9d4fc4",
+      "computedHash": "be75ad051dd7097272b9a87a3079cac0f5fd1a2ad89d51020190d3872c989af1",
+      "skillPath": "namecheap-domains/SKILL.md",
+      "source": "clasen/skills",
+      "sourceType": "github"
+    },
     "next-bundle-optimizer": {
       "commit": "f4e2a0146342763467ae273d4413cf6896e30f71",
       "computedHash": "2533bd0b0834f4e7ea1c31999d82c19b6ed6fb5ae50eead35e0348b55555e7a8",
@@ -82,6 +110,27 @@
       "computedHash": "a55d186d52c23ec13b567690f537e70486d13a388d9aab8c63384dae226289eb",
       "skillPath": "skills/next-performance/SKILL.md",
       "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "playwright": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "d4ba899ecfb8c4b72c52bf11527e308ae07427483380feae0d518ea7d09bb844",
+      "skillPath": "skills/.curated/playwright/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "playwright-best-practices": {
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0",
+      "skillPath": "playwright-best-practices/SKILL.md",
+      "source": "currents-dev/playwright-best-practices-skill",
+      "sourceType": "github"
+    },
+    "playwright-cli": {
+      "commit": "e21cc1fbaaff0f57dedc4e1a07f174978f729403",
+      "computedHash": "96f6387ae279535deef88f8cb397c60b5bc4a3902c7f987e1b44920f746cd277",
+      "skillPath": "skills/playwright-cli/SKILL.md",
+      "source": "microsoft/playwright-cli",
       "sourceType": "github"
     },
     "prisma-cli": {
@@ -112,11 +161,39 @@
       "source": "prisma/skills",
       "sourceType": "github"
     },
+    "sharp": {
+      "commit": "5bf36074d2ae96d39a8ab9850736361deb9d4fc4",
+      "computedHash": "e0c364b2112135947e2cf88c0df2550ef4ba6b36d885927cb42f50bba8974d7d",
+      "skillPath": "sharp/SKILL.md",
+      "source": "clasen/skills",
+      "sourceType": "github"
+    },
+    "skill-builder": {
+      "commit": "5bf36074d2ae96d39a8ab9850736361deb9d4fc4",
+      "computedHash": "b1d56dcbb24006db456caf83509af1416720137bdad3f7f87279c8de13337355",
+      "skillPath": "skill-builder/SKILL.md",
+      "source": "clasen/skills",
+      "sourceType": "github"
+    },
     "tailwind-4-docs": {
       "commit": "634ec184c36e495fae1d8cf7975df7e6969e3a89",
       "computedHash": "263961b82698e3defdb26dd6a1b7328044517e67a3bbe91c1b33bb2a4273f4ee",
       "skillPath": "skills/tailwind-4-docs/SKILL.md",
       "source": "Lombiq/Tailwind-Agent-Skills",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "workflow-orchestration": {
+      "commit": "5bf36074d2ae96d39a8ab9850736361deb9d4fc4",
+      "computedHash": "8e6449191afa9bc18300a2f2a4ea9eb892d942076aee24f43db8107cb2a0b2e7",
+      "skillPath": "workflow-orchestration/SKILL.md",
+      "source": "clasen/skills",
       "sourceType": "github"
     },
     "zod": {

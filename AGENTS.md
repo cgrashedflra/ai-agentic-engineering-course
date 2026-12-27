@@ -22,9 +22,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 - **Language and runtime**: TypeScript in strict mode, Bun 1.3.14 (`packageManager` in `package.json`)
 - **Framework**: Next.js 16.5.3 (App Router) with React 19.3.1
-- **Installed now**: Tailwind CSS v4 via `@tailwindcss/turbopack`, ESLint with `eslint-config-next`, Biome 2.6.12 for formatting, Lefthook 2.3.3 for Git hooks (see `docs/specs/0002-coding-standards-and-tooling.md`)
+- **Installed now**: Tailwind CSS v4 via `@tailwindcss/turbopack`, ESLint with `eslint-config-next`, Biome 2.6.12 for formatting, Lefthook 2.3.3 for Git hooks, Zod for validation, the AWS S3 client packages for Cloudflare R2, Sharp for image parsing, Vitest and Playwright for tests (see `docs/specs/0002-coding-standards-and-tooling.md`)
 - **Database and sign in**: Prisma ORM 7.10.1, `@prisma/client`, `@prisma/adapter-pg`, Better Auth 1.7.32, and `@better-auth/prisma-adapter` are installed. The schema and clients live in `prisma/` and `src/lib/` (see `prisma/AGENTS.md`).
-- **Decided, not yet installed** (`docs/specs/0001-stack-and-architecture.md`): Zod, Cloudflare R2, Vitest, Playwright, Vercel hosting. UI libraries follow the narrower rule in spec 0004 (see Rules).
+- **Decided, not yet installed** (`docs/specs/0001-stack-and-architecture.md`): Vercel hosting. UI libraries follow the narrower rule in spec 0004 (see Rules).
 - **Email**: deferred to Release 2, so no email tool is installed yet
 
 ## Build approach
@@ -42,11 +42,15 @@ bun run lint
 bun run format
 bun run format:check
 bun run typecheck
+bun run test
+bun run test:e2e
 ```
 
-`bun run format` writes formatting fixes with Biome, and `bun run format:check` only checks. `bun run typecheck` runs `tsc --noEmit`. No test script exists yet. `bun install` runs the `prepare` script, which installs the Git hooks through Lefthook when a `.git` folder or file is present and skips cleanly when it is not.
+`bun run format` writes formatting fixes with Biome, and `bun run format:check` only checks. `bun run typecheck` runs `tsc --noEmit`. `bun run test` runs the Vitest suites and `bun run test:e2e` runs the Playwright journeys. `bun install` runs the `prepare` script, which installs the Git hooks through Lefthook when a `.git` folder or file is present and skips cleanly when it is not.
 
 `DATABASE_URL` must be set before any command imports `src/lib/prisma.ts`, because that module throws at import time when the value is absent. Use the placeholder in `.env.example` as the shape for your local `.env` value, and keep real values out of git.
+
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` must also be set before sign in and image upload work can run. See `.env.example` for placeholders.
 
 Hooks live in `lefthook.yml`. The `pre-commit` hook formats staged files with Biome, stages the fixes automatically, and then runs ESLint on staged JavaScript and TypeScript files, so a lint failure blocks the commit. The `pre-push` hook runs `bun run lint`, `bun run format:check`, and `bun run typecheck` in that order across the whole project and blocks the push on the first failure. The pre-commit jobs skip cleanly when no staged files match. The pre-push jobs have no staged file filter, so they run across the whole project on every push attempt.
 
@@ -69,6 +73,7 @@ Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs
 - **Pattern, Functional and Immutable**: Pure functions by default, so the same input always gives the same output with no side effects. Keep data immutable with `const` and `readonly`, never mutate in place, hold no shared mutable state, and push side effects to the edges where they stay explicit.
 - Prefer composition over inheritance and plain functions over classes where a plain function works, and `map`, `filter`, and `reduce` over imperative loops where that reads better. Represent absence with explicit `undefined` unions rather than `null`, return errors explicitly for expected failures rather than throwing, and test pure functions with plain input and output checks.
 - Shared UI parts in `src/components/ui` are built from FigCraft values. Do not add shadcn/ui, Radix UI, or an icon library dependency for them. A library may enter only when a consuming feature needs complex behaviour by name, and then it is restyled in full to match FigCraft (see `src/components/ui/AGENTS.md` and `docs/specs/0004-design-system-and-ui-foundation/index.md`).
+- Validate server inputs with the Zod schemas in `src/lib/validation.ts`. Keep pure helpers in `src/lib/auth-shared.ts` and `src/lib/links-shared.ts` free of server imports so client forms and server code share one set of rules.
 
 ## Agent skills
 
@@ -78,11 +83,18 @@ Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs
 - [prisma-orm-setup](.agents/skills/prisma-orm-setup/): `prisma/skills`, setup and connection repair while keeping this app on Prisma 7
 - [better-auth-best-practices](.agents/skills/better-auth-best-practices/): `better-auth/skills`, Better Auth server and client setup, database adapters, sessions, and plugins
 - [better-auth-security-best-practices](.agents/skills/better-auth-security-best-practices/): `better-auth/skills`, rate limits, secrets, CSRF, trusted origins, and secure cookies
+- [zod](.agents/skills/zod/): `pproenca/dot-skills`, Zod schemas and validation for server inputs
+- [vitest](.agents/skills/vitest/): `antfu/skills`, Vitest tests colocated in `src/**/*.test.ts`
+- [playwright](.agents/skills/playwright/): `openai/skills`, Playwright browser automation for the journeys in `e2e/`
+- [playwright-cli](.agents/skills/playwright-cli/): `microsoft/playwright-cli`, Playwright CLI browser work for the journeys in `e2e/`
+- [playwright-best-practices](.agents/skills/playwright-best-practices/): `currents-dev/playwright-best-practices-skill`, Playwright test practices for the journeys in `e2e/`
 - MCP servers: Prisma MCP server (recommended)
 
 ## Context files
 
 - [prisma/AGENTS.md](prisma/AGENTS.md) (data layer rules for the schema, migrations, database client, and sign in config)
 - [src/components/ui/AGENTS.md](src/components/ui/AGENTS.md) (shared UI part rules and the FigCraft source of truth flow)
+- [src/lib/AGENTS.md](src/lib/AGENTS.md) (server logic for sign in, sessions, share links, validation, public tokens, and image storage)
+- [src/app/AGENTS.md](src/app/AGENTS.md) (app router pages, route handlers, server actions, and guarded sharer screens)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
