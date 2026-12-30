@@ -26,7 +26,7 @@ bunx prisma migrate dev
 ## Conventions
 
 - The account, session, and verification tables come from the sign in library schema generation. Do not write those tables by hand.
-- ShareLink stores only `tokenHash` for the public link. No column stores the plain token. Later features find a link by hashing the token a visitor presents and matching `tokenHash`.
+- Project stores `tokenHash` (SHA256 of the public token, still the only verification value for the public route) plus `tokenCiphertext`, an AES-256-GCM encrypted copy of the token used only server side so the owner share action can return the identical public URL. No column stores the plain token. Rows published before ciphertext storage keep `tokenCiphertext` NULL until the owner share action rotates them once. Drafts carry neither value, enforced by the status token checks in the migrations.
 - Creation retries reuse one `clientRequestId` per attempt. The unique pair on owner and `clientRequestId` backs the `alreadyCreated` result in `src/lib/links.ts`, so a lost creation response never makes a second row.
 - A pin root stores `pinX` and `pinY` as fractions of the preview surface, each from 0 to 1. A reply stores no pin values, and its `parentId` points to a pin root on the same share link.
 - Author and resolver entries keep their kind and name snapshots when a user row is removed. Their user links then become absent, while the snapshots remain for display.

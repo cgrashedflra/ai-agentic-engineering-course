@@ -24,6 +24,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Framework**: Next.js 16.5.3 (App Router) with React 19.3.1
 - **Installed now**: Tailwind CSS v4 via `@tailwindcss/turbopack`, ESLint with `eslint-config-next`, Biome 2.6.12 for formatting, Lefthook 2.3.3 for Git hooks, Zod for validation, the AWS S3 client packages for Cloudflare R2, Sharp for image parsing, Vitest and Playwright for tests (see `docs/specs/0002-coding-standards-and-tooling.md`)
 - **Database and sign in**: Prisma ORM 7.10.1, `@prisma/client`, `@prisma/adapter-pg`, Better Auth 1.7.32, and `@better-auth/prisma-adapter` are installed. The schema and clients live in `prisma/` and `src/lib/` (see `prisma/AGENTS.md`).
+- **Image storage**: `src/lib/storage.ts` picks the driver. `STORAGE_DRIVER=local` keeps files on this machine under `LOCAL_STORAGE_DIR` or the `storage` folder at the project root. `STORAGE_DRIVER=s3` uses Cloudflare R2. With no value set, R2 wins when its values are present and local files are the fallback.
 - **Decided, not yet installed** (`docs/specs/0001-stack-and-architecture.md`): Vercel hosting. UI libraries follow the narrower rule in spec 0004 (see Rules).
 - **Email**: deferred to Release 2, so no email tool is installed yet
 
@@ -74,6 +75,7 @@ Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs
 - Prefer composition over inheritance and plain functions over classes where a plain function works, and `map`, `filter`, and `reduce` over imperative loops where that reads better. Represent absence with explicit `undefined` unions rather than `null`, return errors explicitly for expected failures rather than throwing, and test pure functions with plain input and output checks.
 - Shared UI parts in `src/components/ui` are built from FigCraft values. Do not add shadcn/ui, Radix UI, or an icon library dependency for them. A library may enter only when a consuming feature needs complex behaviour by name, and then it is restyled in full to match FigCraft (see `src/components/ui/AGENTS.md` and `docs/specs/0004-design-system-and-ui-foundation/index.md`).
 - Validate server inputs with the Zod schemas in `src/lib/validation.ts`. Keep pure helpers in `src/lib/auth-shared.ts` and `src/lib/links-shared.ts` free of server imports so client forms and server code share one set of rules.
+- **Product wording**: `My links` means the sharer's own share links, at `/links`. `My reviews` means links where the signed in user has written pin comments. Never label `/links` as `My reviews`.
 
 ## Agent skills
 
@@ -96,5 +98,6 @@ Stored in `docs/specs/`, format `docs/specs/NNNN-title.md`. Scope lives in `docs
 - [src/components/ui/AGENTS.md](src/components/ui/AGENTS.md) (shared UI part rules and the FigCraft source of truth flow)
 - [src/lib/AGENTS.md](src/lib/AGENTS.md) (server logic for sign in, sessions, share links, validation, public tokens, and image storage)
 - [src/app/AGENTS.md](src/app/AGENTS.md) (app router pages, route handlers, server actions, and guarded sharer screens)
+- [src/components/app/AGENTS.md](src/components/app/AGENTS.md) (signed in app header, shared account menu controls, and manual image upload control)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

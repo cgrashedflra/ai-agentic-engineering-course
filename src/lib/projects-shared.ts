@@ -1,4 +1,4 @@
-export const PENDING_LINK_STORAGE_KEY = "reviewit.pendingReviewLink";
+export const PENDING_PROJECT_STORAGE_KEY = "reviewit.pendingReviewLink";
 export const TITLE_MAX_LENGTH = 120;
 export const IMAGE_MAX_BYTES = 10485760;
 export const IMAGE_MAX_PIXELS = 50000000;
@@ -63,11 +63,11 @@ export function defaultWebTitle(normalizedUrl: string): string {
   try {
     const hostname = new URL(normalizedUrl).hostname.toLowerCase().replace(/^www\./, "");
     if (!hostname) {
-      return "Untitled link";
+      return "Untitled project";
     }
     return hostname.slice(0, TITLE_MAX_LENGTH);
   } catch {
-    return "Untitled link";
+    return "Untitled project";
   }
 }
 
@@ -173,6 +173,38 @@ export function parseStagingKey(
     objectId: match[2] ?? "",
     extension: (match[3] ?? "png") as ImageExtension,
   };
+}
+
+export type ProjectSideStatus = "notFilled" | "notChecked" | "ready" | "cannotShow";
+
+export function deriveLiveSideStatus(input: {
+  hasLink: boolean;
+  framingAllowed?: boolean | null;
+}): ProjectSideStatus {
+  if (!input.hasLink) {
+    return "notFilled";
+  }
+  if (input.framingAllowed === null || input.framingAllowed === undefined) {
+    return "notChecked";
+  }
+  return input.framingAllowed ? "ready" : "cannotShow";
+}
+
+export function deriveImageSideStatus(hasImage: boolean): ProjectSideStatus {
+  return hasImage ? "ready" : "notFilled";
+}
+
+export function projectSideStatusWords(status: ProjectSideStatus): string {
+  switch (status) {
+    case "notFilled":
+      return "Not filled yet";
+    case "notChecked":
+      return "Not checked yet";
+    case "ready":
+      return "Ready to publish";
+    case "cannotShow":
+      return "Cannot show live preview";
+  }
 }
 
 export function deriveFinalImageKey(stagingKey: string): string | null {

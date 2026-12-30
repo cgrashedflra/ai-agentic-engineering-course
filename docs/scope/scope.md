@@ -9,18 +9,18 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                         | Phase      | Status  |
-| --- | ------------------------------- | ---------- | ------- |
-| 1   | Stack and architecture          | Foundation | done    |
-| 2   | Coding standards and tooling    | Foundation | done    |
-| 3   | Data model                      | Foundation | done    |
-| 4   | Design system and UI foundation | Foundation | done    |
-| 5   | Sharer sign in                  | Release 1  | done    |
-| 6   | Client preview page             | Release 1  | planned |
-| 7   | Pin comments and replies        | Release 1  | planned |
-| 8   | Resolve comments                | Release 2  | planned |
-| 9   | Link controls                   | Release 2  | planned |
-| 10  | Email notifications             | Release 2  | planned |
+| #   | Feature                         | Phase      | Status      |
+| --- | ------------------------------- | ---------- | ----------- |
+| 1   | Stack and architecture          | Foundation | done        |
+| 2   | Coding standards and tooling    | Foundation | done        |
+| 3   | Data model                      | Foundation | done        |
+| 4   | Design system and UI foundation | Foundation | done        |
+| 5   | Sharer sign in                  | Release 1  | done        |
+| 6   | Client preview page             | Release 1  | in-progress |
+| 7   | Pin comments and replies        | Release 1  | planned     |
+| 8   | Resolve comments                | Release 2  | planned     |
+| 9   | Link controls                   | Release 2  | planned     |
+| 10  | Email notifications             | Release 2  | planned     |
 
 ## Foundations
 
@@ -86,17 +86,25 @@ Code in: `src/lib/auth.ts`, `src/lib/links.ts`, `src/app/sign-in/`, `src/app/sig
 - [ ] Build it: /develop sharer sign in
   - [x] M1: Auth core, account screens, guards, and landing kept link satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-11**, **AC-12**
   - [x] M2: Web link slice with the clientRequestId migration, list, and one time public link satisfies **AC-7**, **AC-9**, **AC-10**
-  - [ ] M3: Image link slice with staging upload, server confirmation, and final key copy satisfies **AC-8**, **AC-10**, **AC-12**
+  - [x] M3: Image link slice with staging upload, server confirmation, and final key copy satisfies **AC-8**, **AC-10**, **AC-12**
   - [ ] M4: Hardening, retry cases, and full Beta test run satisfies **AC-11**, **AC-12**, **AC-13**
 - [x] Verify it: /check verify sharer sign in
 - [x] Test it: /test sharer sign in
 
-### 6. Client preview page · needs a decision
+### 6. Client preview page · in-progress
 
 The page a client opens from a shared link, showing the live web page or image with its pins visible, and no account asked for (basis: how to pin on a live page you do not own is a choice with no obvious answer yet).
+Spec: [0006](../specs/0006-client-preview-page/index.md)
+Code in: `src/app/projects/`, `src/app/r/[token]/`, `src/lib/projects.ts`, `src/lib/framing-check.ts`, `src/lib/preview.ts`, `src/lib/preview-shared.ts`, `prisma/migrations/20261229120000_project_model_drafts/`
 **Done when:** a client with the link can open the preview, see existing pins in the right spots, and reach every pin and control with a keyboard.
 
-- [ ] Design it (spec): `/architect client preview page`
+- [x] Design it (spec): `/architect client preview page`
+- [x] Build it: /develop client preview page (project revision)
+  - [x] M1: Project migration, model rename, signed in paths, and redirects satisfies **AC-2**, **AC-3**, **AC-12**
+  - [x] M2: Creation publishing for both surfaces with reason prompt and manual tab switch satisfies **AC-4**, **AC-5**, **AC-6**
+  - [x] M3: Draft saving on both tabs and the finish form satisfies **AC-7**, **AC-8**
+  - [x] M4: Clickable project list, owner preview by project number, and preview mode trim with later upload removed satisfies **AC-9**, **AC-10**, **AC-11**, **AC-13**
+  - [x] M5: Hardening and full revision test pass satisfies **AC-14**
 
 ### 7. Pin comments and replies
 
@@ -139,9 +147,13 @@ Out of scope for now, kept here so the plan stays honest.
 - **Billing and plans**: charge later, once the core loop proves useful · needs a decision
 - **CI check workflow**: run lint, format check, and typecheck on the git host, since local hooks can be bypassed (from spec 0002)
 - **HTML formatting**: enable Biome's experimental HTML formatter if HTML files become part of the app (from spec 0002)
-- **Fresh public link remint**: issue a new public link after the copied one is lost, since hash only storage cannot rebuild it · from spec 0005
-- **Orphan staging cleanup**: sweep abandoned R2 staging objects left by unfinished image uploads · from spec 0005
+- **Fresh public link remint**: mostly solved by spec 0006 encrypted token storage — owners retrieve the identical public URL server side from the project dashboard, so losing a copied link no longer loses it. Automatic one-time rotation still happens for rows published before ciphertext storage and after an encryption-secret change; a deliberate owner regenerate/revoke action remains future work · from spec 0005, updated by spec 0006
+- **Orphan staging cleanup**: sweep abandoned R2 staging objects left by unfinished image uploads and manual image objects · from spec 0005 and spec 0006
+- **Framing recheck policy**: recheck stored creation rulings when a site changes its framing stance, plus voluntary manual images on allowed links · from spec 0006
+- **Reactions and comment menus**: heart reactions, reply shortcuts, and per comment menus beyond resolve actions · from spec 0006
 - **List paging controls**: page past the newest 100 links once a sharer list grows · from spec 0005
+- **Spec 0003 word revision**: rename ShareLink, target kinds, and manual image fields to the Project model words (from spec 0006)
+- **Spec 0005 word and rule revision**: signed in paths, project words, the required title rule, and draft publishing (from spec 0006)
 - **Landing move onto base parts**: rebuild the landing pieces on the shared parts in `src/components/ui` and retire inline focus strings (from spec 0004)
 
 ## References

@@ -3,6 +3,8 @@
 **Date**: 2026-12-26
 **Status**: Accepted
 
+> **Superseded in part (2026-12-30, by spec 0006 AC-10/AC-12/AC-13)**: the Project table now also stores `tokenCiphertext`, an AES-256-GCM encrypted copy of the public token used only server side so the owner share action can return the identical public URL. AC-3 below still holds as written — a visit is found by hashing the presented token against `tokenHash`, and no column stores the plain token. Statements below that the sharer cannot read the public link back after creation (Summary, AC-3 context, and consequences) are superseded for the owner retrieval path only; list payloads still carry no token, hash, or ciphertext.
+
 ## Summary
 
 You will add share link and comment tables to the Postgres database you already picked, using Prisma to map database rows to TypeScript objects. Sharer accounts stay in the tables that the sign in library manages, and uploaded image files stay in R2 storage with their facts on the link row. Pins store their spot as fractions (numbers from 0 to 1) of the preview surface, public links store only a hash (a one way scrambled form) of the random token in the address, and fields for resolving pins, closing comments, and link expiry exist from day one without Release 1 screens using them.

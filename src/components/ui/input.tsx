@@ -1,5 +1,5 @@
-import { useId, type InputHTMLAttributes } from "react";
-import { ArrowUpIcon, LinkIcon } from "./icons";
+import { useId, useRef, type InputHTMLAttributes } from "react";
+import { ArrowUpIcon, CloseIcon, LinkIcon } from "./icons";
 
 export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   id?: string;
@@ -10,6 +10,8 @@ export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   variant?: "url" | "comment";
   onSend?: () => void;
   sendLabel?: string;
+  onClear?: () => void;
+  clearLabel?: string;
 };
 
 export function Input({
@@ -21,13 +23,17 @@ export function Input({
   variant = "url",
   onSend,
   sendLabel = "Send comment",
+  onClear,
+  clearLabel,
   className,
   disabled,
   placeholder,
+  value,
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
   ...rest
 }: InputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const generatedId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -70,7 +76,9 @@ export function Input({
         ) : null}
         <input
           {...rest}
+          ref={inputRef}
           id={inputId}
+          value={value}
           disabled={disabled}
           placeholder={placeholder}
           aria-invalid={error ? true : ariaInvalid}
@@ -80,6 +88,20 @@ export function Input({
             (variant === "url" ? "text-body-default" : "text-body-small")
           }
         />
+        {onClear && typeof value === "string" && value.length > 0 ? (
+          <button
+            type="button"
+            aria-label={clearLabel ?? `Clear ${label}`}
+            disabled={disabled}
+            onClick={() => {
+              onClear();
+              inputRef.current?.focus();
+            }}
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-warm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:text-ink-muted"
+          >
+            <CloseIcon size={18} />
+          </button>
+        ) : null}
         {variant === "comment" && onSend ? (
           <button
             type="button"

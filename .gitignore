@@ -48,4 +48,7 @@ next-env.d.ts
 /src/generated/prisma/
 
 #prompts
-.prompts 
+.prompts
+
+#local image storage
+/storage/

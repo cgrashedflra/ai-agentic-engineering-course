@@ -1,4 +1,4 @@
-import { validateClaimedImage } from "@/lib/links-shared";
+import { validateClaimedImage } from "@/lib/projects-shared";
 import { getSessionUser } from "@/lib/session";
 import { createStagingUploadUrl, isStorageConfigured } from "@/lib/storage";
 import { fieldErrorsFromZod, uploadUrlSchema } from "@/lib/validation";

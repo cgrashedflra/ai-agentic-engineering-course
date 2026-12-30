@@ -11,7 +11,7 @@ import {
   sanitizeImageFileName,
   sniffImageType,
   validateClaimedImage,
-} from "./links-shared";
+} from "./projects-shared";
 
 describe("normalizeWebUrl", () => {
   it("adds https when no scheme is given", () => {
@@ -74,7 +74,7 @@ describe("defaultWebTitle", () => {
   // covers: AC-7
   it("strips one leading www and falls back for text that is not a web address", () => {
     expect(defaultWebTitle("https://www.www.example.com/")).toBe("www.example.com");
-    expect(defaultWebTitle("not a web address")).toBe("Untitled link");
+    expect(defaultWebTitle("not a web address")).toBe("Untitled project");
   });
 });
 

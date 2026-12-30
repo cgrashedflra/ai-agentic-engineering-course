@@ -1,26 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { ProfileControls } from "@/components/app/profile-controls";
 import { LogoMark } from "@/components/landing/site-header";
-import { signOut, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 
-const linkClass =
-  "inline-flex min-h-11 items-center rounded-full px-4 text-body-small font-bold text-ink transition-colors hover:bg-warm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const navLinkClass =
+  "inline-flex min-h-11 items-center rounded-full px-4 text-body-small font-bold text-ink transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+const navLinkIdleClass = `${navLinkClass} hover:bg-warm`;
+const navLinkActiveClass = `${navLinkClass} bg-brand-amber hover:bg-brand`;
 
 export function AppHeader() {
-  const router = useRouter();
+  const pathname = usePathname();
   const { data: session } = useSession();
   const user = session?.user;
 
-  async function onSignOut() {
-    await signOut();
-    router.refresh();
-    router.push("/");
-  }
+  const projectsActive =
+    pathname === "/projects" ||
+    (pathname.startsWith("/projects/") && !pathname.startsWith("/projects/new"));
+  const createActive = pathname === "/projects/new" || pathname.startsWith("/projects/new/");
 
   return (
-    <header className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+    <header className="relative z-30 mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
@@ -31,30 +34,22 @@ export function AppHeader() {
           <span className="text-heading-3 font-bold text-ink">Review It</span>
         </Link>
 
-        <nav aria-label="Your links" className="flex flex-wrap items-center gap-2">
-          <Link href="/links" className={linkClass}>
-            My links
+        <nav aria-label="Your projects" className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/projects"
+            aria-current={projectsActive ? "page" : undefined}
+            className={projectsActive ? navLinkActiveClass : navLinkIdleClass}
+          >
+            My projects
           </Link>
           <Link
-            href="/links/new"
-            className="inline-flex min-h-11 items-center rounded-full bg-brand-amber px-5 text-body-small font-bold text-ink transition-colors hover:bg-brand focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            href="/projects/new"
+            aria-current={createActive ? "page" : undefined}
+            className={createActive ? navLinkActiveClass : navLinkIdleClass}
           >
-            Create link
+            Create project
           </Link>
-          {user ? (
-            <>
-              <span className="hidden max-w-40 truncate px-2 text-body-small font-bold text-ink md:inline">
-                {user.name}
-              </span>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-surface px-5 text-body-small font-bold text-ink shadow-sm transition-colors hover:bg-warm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                Sign out
-              </button>
-            </>
-          ) : null}
+          {user ? <ProfileControls user={user} /> : null}
         </nav>
       </div>
     </header>

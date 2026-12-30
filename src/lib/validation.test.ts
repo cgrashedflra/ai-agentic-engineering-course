@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  confirmImageLinkSchema,
-  createWebLinkSchema,
   fieldErrorsFromZod,
-  linkCursorSchema,
   normalizedEmailSchema,
   passwordSchema,
+  projectCursorSchema,
+  publishImageProjectSchema,
+  publishLiveProjectSchema,
+  saveImageDraftSchema,
+  saveLiveDraftSchema,
   uploadUrlSchema,
 } from "./validation";
 
@@ -30,9 +32,9 @@ describe("passwordSchema", () => {
   });
 });
 
-describe("createWebLinkSchema", () => {
+describe("publishLiveProjectSchema", () => {
   it("rejects titles over 120 characters even when browser checks are bypassed", () => {
-    const result = createWebLinkSchema.safeParse({
+    const result = publishLiveProjectSchema.safeParse({
       title: "t".repeat(121),
       targetUrl: "example.com/page",
       clientRequestId: uuid,
@@ -42,13 +44,13 @@ describe("createWebLinkSchema", () => {
 
   it("rejects bad addresses and bad attempt ids", () => {
     expect(
-      createWebLinkSchema.safeParse({
+      publishLiveProjectSchema.safeParse({
         targetUrl: "ftp://example.com",
         clientRequestId: uuid,
       }).success,
     ).toBe(false);
     expect(
-      createWebLinkSchema.safeParse({
+      publishLiveProjectSchema.safeParse({
         targetUrl: "example.com",
         clientRequestId: "not-a-uuid",
       }).success,
@@ -57,7 +59,7 @@ describe("createWebLinkSchema", () => {
 
   it("accepts a clean web link", () => {
     expect(
-      createWebLinkSchema.safeParse({
+      publishLiveProjectSchema.safeParse({
         title: "Example",
         targetUrl: "https://example.com/page",
         clientRequestId: uuid,
@@ -67,7 +69,7 @@ describe("createWebLinkSchema", () => {
 
   // covers: AC-7
   it("accepts a title at exactly 120 characters and trims surrounding spaces", () => {
-    const result = createWebLinkSchema.safeParse({
+    const result = publishLiveProjectSchema.safeParse({
       title: `  ${"t".repeat(120)}  `,
       targetUrl: "example.com/page",
       clientRequestId: uuid,
@@ -82,7 +84,7 @@ describe("createWebLinkSchema", () => {
   it("rejects empty addresses, addresses with spaces, and addresses carrying credentials", () => {
     for (const targetUrl of ["", "   ", "exa mple.com/page", "https://user:pass@example.com/"]) {
       expect(
-        createWebLinkSchema.safeParse({ targetUrl, clientRequestId: uuid }).success,
+        publishLiveProjectSchema.safeParse({ targetUrl, clientRequestId: uuid }).success,
         targetUrl,
       ).toBe(false);
     }
@@ -90,19 +92,61 @@ describe("createWebLinkSchema", () => {
 
   // covers: AC-7
   it("drops any owner value a caller tries to supply", () => {
-    const result = createWebLinkSchema.parse({
+    const result = publishLiveProjectSchema.parse({
+      title: "Example",
       targetUrl: "example.com/page",
       clientRequestId: uuid,
       ownerId: "someone-else",
     });
     expect(result).not.toHaveProperty("ownerId");
   });
+
+  it("requires a title on live publish, live draft, image publish, and image draft", () => {
+    expect(
+      publishLiveProjectSchema.safeParse({
+        targetUrl: "example.com/page",
+        clientRequestId: uuid,
+      }).success,
+    ).toBe(false);
+    expect(saveLiveDraftSchema.safeParse({ title: "   ", clientRequestId: uuid }).success).toBe(
+      false,
+    );
+    expect(
+      publishImageProjectSchema.safeParse({
+        stagingKey: "staging/user-1/abc.png",
+        clientRequestId: uuid,
+      }).success,
+    ).toBe(false);
+    expect(saveImageDraftSchema.safeParse({ clientRequestId: uuid }).success).toBe(false);
+  });
+
+  it("allows a title only live draft and a title only image draft", () => {
+    expect(saveLiveDraftSchema.safeParse({ title: "Later", clientRequestId: uuid }).success).toBe(
+      true,
+    );
+    expect(saveImageDraftSchema.safeParse({ title: "Later", clientRequestId: uuid }).success).toBe(
+      true,
+    );
+  });
+
+  it("requires an image choice to publish an image project", () => {
+    expect(
+      publishImageProjectSchema.safeParse({ title: "Front", clientRequestId: uuid }).success,
+    ).toBe(false);
+    expect(
+      publishImageProjectSchema.safeParse({
+        title: "Front",
+        clientRequestId: uuid,
+        expectedImageKey: "images/user-1/abc.png",
+      }).success,
+    ).toBe(true);
+  });
 });
 
-describe("confirmImageLinkSchema", () => {
+describe("publishImageProjectSchema", () => {
   // covers: AC-8
   it("accepts a staging key with an optional title and file name", () => {
-    const result = confirmImageLinkSchema.safeParse({
+    const result = publishImageProjectSchema.safeParse({
       stagingKey: "staging/user-1/abc.png",
       clientRequestId: uuid,
       title: "Front page",
@@ -114,14 +158,16 @@ describe("confirmImageLinkSchema", () => {
   // covers: AC-8, AC-11
   it("rejects an empty staging key, a bad attempt id, and a title over 120 characters", () => {
     expect(
-      confirmImageLinkSchema.safeParse({ stagingKey: "  ", clientRequestId: uuid }).success,
+      publishImageProjectSchema.safeParse({ stagingKey: "  ", clientRequestId: uuid }).success,
     ).toBe(false);
     expect(
-      confirmImageLinkSchema.safeParse({ stagingKey: "staging/a/b.png", clientRequestId: "nope" })
-        .success,
+      publishImageProjectSchema.safeParse({
+        stagingKey: "staging/a/b.png",
+        clientRequestId: "nope",
+      }).success,
     ).toBe(false);
     expect(
-      confirmImageLinkSchema.safeParse({
+      publishImageProjectSchema.safeParse({
         stagingKey: "staging/a/b.png",
         clientRequestId: uuid,
         title: "t".repeat(121),
@@ -130,14 +176,14 @@ describe("confirmImageLinkSchema", () => {
   });
 });
 
-describe("linkCursorSchema", () => {
+describe("projectCursorSchema", () => {
   // covers: AC-9
   it("accepts a cursor with a date and a row id and rejects missing parts", () => {
     expect(
-      linkCursorSchema.safeParse({ createdAt: "2026-12-26T00:00:00.000Z", id: "row-1" }).success,
+      projectCursorSchema.safeParse({ createdAt: "2026-12-26T00:00:00.000Z", id: "row-1" }).success,
     ).toBe(true);
-    expect(linkCursorSchema.safeParse({ createdAt: "", id: "row-1" }).success).toBe(false);
-    expect(linkCursorSchema.safeParse({ createdAt: "2026-12-26T00:00:00.000Z" }).success).toBe(
+    expect(projectCursorSchema.safeParse({ createdAt: "", id: "row-1" }).success).toBe(false);
+    expect(projectCursorSchema.safeParse({ createdAt: "2026-12-26T00:00:00.000Z" }).success).toBe(
       false,
     );
   });
@@ -146,7 +192,7 @@ describe("linkCursorSchema", () => {
 describe("fieldErrorsFromZod", () => {
   // covers: AC-7, AC-12
   it("keeps the first message per field and uses form for pathless issues", () => {
-    const parsed = createWebLinkSchema.safeParse({
+    const parsed = publishLiveProjectSchema.safeParse({
       title: "t".repeat(121),
       targetUrl: "ftp://example.com",
       clientRequestId: "not-a-uuid",

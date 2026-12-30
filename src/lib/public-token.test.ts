@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildPublicUrl,
   createPublicToken,
+  decryptPublicToken,
+  encryptPublicToken,
   hashPublicToken,
   publicLinkOrigin,
 } from "./public-token";
@@ -36,6 +38,40 @@ describe("public tokens", () => {
     expect(hashPublicToken("abc")).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     );
+  });
+
+  // covers: AC-13
+  it("round-trips a token through AES-GCM ciphertext that never contains the plain token", () => {
+    const secret = "test-encryption-secret";
+    const { token } = createPublicToken();
+    const ciphertext = encryptPublicToken(token, secret);
+    expect(ciphertext).toBeTruthy();
+    expect(ciphertext).toMatch(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+    expect(ciphertext).not.toContain(token);
+    expect(decryptPublicToken(ciphertext!, secret)).toBe(token);
+    expect(hashPublicToken(decryptPublicToken(ciphertext!, secret)!)).toBe(hashPublicToken(token));
+  });
+
+  // covers: AC-13
+  it("makes a fresh ciphertext each time and rejects wrong secrets and tampered values", () => {
+    const secret = "test-encryption-secret";
+    const { token } = createPublicToken();
+    const first = encryptPublicToken(token, secret)!;
+    const second = encryptPublicToken(token, secret)!;
+    expect(first).not.toBe(second);
+    expect(decryptPublicToken(first, "another-secret")).toBeUndefined();
+    const parts = first.split(".");
+    parts[3] = `${parts[3]!.startsWith("A") ? "B" : "A"}${parts[3]!.slice(1)}`;
+    expect(decryptPublicToken(parts.join("."), secret)).toBeUndefined();
+    expect(decryptPublicToken("not-a-ciphertext", secret)).toBeUndefined();
+    expect(decryptPublicToken(first, undefined)).toBeUndefined();
+  });
+
+  // covers: AC-13
+  it("stores nothing when no secret is configured", () => {
+    const { token } = createPublicToken();
+    expect(encryptPublicToken(token, undefined)).toBeUndefined();
+    expect(encryptPublicToken(token, "")).toBeUndefined();
   });
 
   // covers: AC-10

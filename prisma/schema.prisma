@@ -12,9 +12,18 @@ datasource db {
   provider = "postgresql"
 }
 
-enum TargetKind {
-  LIVE_PAGE
-  IMAGE
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum FramingReason {
+  FRAMING_REFUSED
+  HTTP_ERROR
+  TIMED_OUT
+  UNREACHABLE
+  BLOCKED_ADDRESS
+  TOO_MANY_REDIRECTS
 }
 
 enum ActorKind {
@@ -37,7 +46,7 @@ model User {
   updatedAt        DateTime    @updatedAt
   sessions         Session[]
   accounts         Account[]
-  shareLinks       ShareLink[] @relation("ShareLinkOwner")
+  projects         Project[]   @relation("ProjectOwner")
   authoredComments Comment[]   @relation("CommentAuthor")
   resolvedComments Comment[]   @relation("CommentResolver")
 
@@ -93,14 +102,15 @@ model Verification {
   @@map("verification")
 }
 
-model ShareLink {
-  id               String     @id @default(cuid())
+model Project {
+  id               String        @id @default(cuid())
   ownerId          String
-  owner            User       @relation("ShareLinkOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner            User          @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   clientRequestId  String?
-  tokenHash        String     @unique
-  title            String?
-  targetKind       TargetKind
+  status           ProjectStatus
+  tokenHash        String?       @unique
+  tokenCiphertext  String?
+  title            String
   targetUrl        String?
   imageStorageKey  String?
   imageFileName    String?
@@ -108,20 +118,24 @@ model ShareLink {
   imageSizeBytes   Int?
   imageWidth       Int?
   imageHeight      Int?
+  framingAllowed   Boolean?
+  framingCheckedAt DateTime?
+  framingReason    FramingReason?
   commentsClosedAt DateTime?
   expiresAt        DateTime?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
   comments         Comment[]
 
-  @@index([ownerId, createdAt])
   @@unique([ownerId, clientRequestId])
+  @@index([ownerId, createdAt])
+  @@map("Project")
 }
 
 model Comment {
   id               String     @id @default(cuid())
-  shareLinkId      String
-  shareLink        ShareLink  @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+  projectId        String
+  project          Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   parentId         String?
   parent           Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies          Comment[]  @relation("CommentReplies")
@@ -141,5 +155,5 @@ model Comment {
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
-  @@index([shareLinkId, parentId, createdAt])
+  @@index([projectId, parentId, createdAt])
 }

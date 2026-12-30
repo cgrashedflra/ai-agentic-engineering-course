@@ -43,52 +43,52 @@ describe("deriveSharerName", () => {
 });
 
 describe("validateReturnTarget", () => {
-  it("honors /links paths", () => {
-    expect(validateReturnTarget("/links")).toBe("/links");
-    expect(validateReturnTarget("/links/new")).toBe("/links/new");
+  it("honors /projects paths", () => {
+    expect(validateReturnTarget("/projects")).toBe("/projects");
+    expect(validateReturnTarget("/projects/new")).toBe("/projects/new");
   });
 
   it("drops fragments", () => {
-    expect(validateReturnTarget("/links/new#top")).toBe("/links/new");
+    expect(validateReturnTarget("/projects/new#top")).toBe("/projects/new");
   });
 
   it("rejects schemes, hosts, and backslashes", () => {
-    expect(validateReturnTarget("https://evil.example/links")).toBe("/links");
-    expect(validateReturnTarget("//evil.example/links")).toBe("/links");
-    expect(validateReturnTarget("/links\\new")).toBe("/links");
-    expect(validateReturnTarget("javascript:alert(1)")).toBe("/links");
+    expect(validateReturnTarget("https://evil.example/projects")).toBe("/projects");
+    expect(validateReturnTarget("//evil.example/projects")).toBe("/projects");
+    expect(validateReturnTarget("/projects\\new")).toBe("/projects");
+    expect(validateReturnTarget("javascript:alert(1)")).toBe("/projects");
   });
 
   it("rejects whitespace and other paths", () => {
-    expect(validateReturnTarget("/links/new page")).toBe("/links");
-    expect(validateReturnTarget("/sign-up")).toBe("/links");
-    expect(validateReturnTarget(null)).toBe("/links");
-    expect(validateReturnTarget(undefined)).toBe("/links");
+    expect(validateReturnTarget("/projects/new page")).toBe("/projects");
+    expect(validateReturnTarget("/sign-up")).toBe("/projects");
+    expect(validateReturnTarget(null)).toBe("/projects");
+    expect(validateReturnTarget(undefined)).toBe("/projects");
   });
 
   it("decodes once before checking", () => {
-    expect(validateReturnTarget("%2flinks%2fnew")).toBe("/links/new");
-    expect(validateReturnTarget("%2f%2fevil.example")).toBe("/links");
+    expect(validateReturnTarget("%2fprojects%2fnew")).toBe("/projects/new");
+    expect(validateReturnTarget("%2f%2fevil.example")).toBe("/projects");
   });
 
   // covers: AC-6
   it("rejects lookalike paths that are not under links", () => {
-    expect(validateReturnTarget("/linksXYZ")).toBe("/links");
-    expect(validateReturnTarget("/link")).toBe("/links");
-    expect(validateReturnTarget("")).toBe("/links");
+    expect(validateReturnTarget("/projectsXYZ")).toBe("/projects");
+    expect(validateReturnTarget("/link")).toBe("/projects");
+    expect(validateReturnTarget("")).toBe("/projects");
   });
 
   // covers: AC-6
   it("keeps a query string on an allowed path", () => {
-    expect(validateReturnTarget("/links/new?mode=image")).toBe("/links/new?mode=image");
-    expect(validateReturnTarget("/links/")).toBe("/links/");
+    expect(validateReturnTarget("/projects/new?mode=image")).toBe("/projects/new?mode=image");
+    expect(validateReturnTarget("/projects/")).toBe("/projects/");
   });
 
   // covers: AC-6
   it("falls back when decoding fails or control characters hide in the text", () => {
-    expect(validateReturnTarget("%E0%A4%A")).toBe("/links");
-    expect(validateReturnTarget("%09/links/new")).toBe("/links");
-    expect(validateReturnTarget("HTTPS://evil.example/links")).toBe("/links");
+    expect(validateReturnTarget("%E0%A4%A")).toBe("/projects");
+    expect(validateReturnTarget("%09/projects/new")).toBe("/projects");
+    expect(validateReturnTarget("HTTPS://evil.example/projects")).toBe("/projects");
   });
 });
 

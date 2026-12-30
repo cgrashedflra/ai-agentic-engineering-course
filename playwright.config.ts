@@ -1,6 +1,9 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const useFakeStorage = !process.env.R2_BUCKET_NAME?.trim();
+const useLocalStorage = process.env.STORAGE_DRIVER?.trim().toLowerCase() === "local";
+const useFakeStorage = !useLocalStorage && !process.env.R2_BUCKET_NAME?.trim();
 
 if (useFakeStorage) {
   process.env.R2_ACCOUNT_ID ??= "test-account";
@@ -9,15 +12,21 @@ if (useFakeStorage) {
   process.env.R2_BUCKET_NAME ??= "test-bucket";
   process.env.R2_ENDPOINT ??= "http://127.0.0.1:9999";
 }
-const fakeStorageEnv: Record<string, string> = useFakeStorage
+const devServerEnv: Record<string, string> = useLocalStorage
   ? {
-      R2_ACCOUNT_ID: "test-account",
-      R2_ACCESS_KEY_ID: "test-access-key",
-      R2_SECRET_ACCESS_KEY: "test-secret-key",
-      R2_BUCKET_NAME: "test-bucket",
-      R2_ENDPOINT: "http://127.0.0.1:9999",
+      STORAGE_DRIVER: "local",
+      LOCAL_STORAGE_DIR:
+        process.env.LOCAL_STORAGE_DIR?.trim() || join(tmpdir(), "reviewit-e2e-storage"),
     }
-  : {};
+  : useFakeStorage
+    ? {
+        R2_ACCOUNT_ID: "test-account",
+        R2_ACCESS_KEY_ID: "test-access-key",
+        R2_SECRET_ACCESS_KEY: "test-secret-key",
+        R2_BUCKET_NAME: "test-bucket",
+        R2_ENDPOINT: "http://127.0.0.1:9999",
+      }
+    : {};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -48,7 +57,7 @@ export default defineConfig({
       url: "http://localhost:3000",
       reuseExistingServer: false,
       timeout: 120_000,
-      env: fakeStorageEnv,
+      env: devServerEnv,
     },
   ],
 });

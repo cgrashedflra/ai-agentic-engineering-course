@@ -3,6 +3,8 @@
 **Date**: 2026-12-26
 **Status**: Accepted
 
+> **Superseded in part (2026-12-30, by spec 0006 AC-10/AC-13)**: the shown-once public link rule in the Summary and AC-7, AC-8, and AC-10 below no longer governs. Publishing now also stores an AES-256-GCM ciphertext of the token beside its SHA256 hash, and the signed-in owner retrieves the identical public URL from the project dashboard through a session-checked server action that decrypts server side and hash-checks the result; the public preview copies the same URL from its address. Hash-based verification, retry rules (`alreadyCreated`), and list payload rules below are unchanged.
+
 ## Summary
 
 You will wire the installed sign in library (software that holds sharer accounts and signed in stays, called sessions) into real screens, so a sharer can create an account, sign in, and manage a first list of share links. A sharer creates a web link or an uploaded image link, copies the public link one time at creation, and later sees titles and targets in the list with that public link never shown again. This keeps Release 1 small, reuses the tables and design parts already in place, and leaves email sending and the client preview page to their own later features.

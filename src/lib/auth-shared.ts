@@ -26,7 +26,7 @@ export function deriveSharerName(email: string): string {
 }
 
 export function validateReturnTarget(value: string | null | undefined): string {
-  const fallback = "/links";
+  const fallback = "/projects";
   if (!value) {
     return fallback;
   }
@@ -51,7 +51,7 @@ export function validateReturnTarget(value: string | null | undefined): string {
     return fallback;
   }
   const pathPart = withoutFragment.split("?")[0] ?? "";
-  if (pathPart === "/links" || pathPart.startsWith("/links/")) {
+  if (pathPart === "/projects" || pathPart.startsWith("/projects/")) {
     return withoutFragment;
   }
   return fallback;

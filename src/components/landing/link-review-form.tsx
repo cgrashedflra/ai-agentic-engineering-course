@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { useSession } from "@/lib/auth-client";
-import { PENDING_LINK_STORAGE_KEY, normalizeWebUrl } from "@/lib/links-shared";
+import { PENDING_PROJECT_STORAGE_KEY, normalizeWebUrl } from "@/lib/projects-shared";
 
 type FormState = { kind: "idle" } | { kind: "error"; message: string };
 
@@ -35,14 +35,14 @@ export default function LinkReviewForm() {
       return;
     }
     try {
-      window.sessionStorage.setItem(PENDING_LINK_STORAGE_KEY, reviewLink);
+      window.sessionStorage.setItem(PENDING_PROJECT_STORAGE_KEY, reviewLink);
     } catch {
       // Storage can be unavailable. The sharer can paste the link again after sign in.
     }
     if (session?.user) {
-      router.push("/links/new");
+      router.push("/projects/new");
     } else {
-      router.push(`/sign-in?redirectTo=${encodeURIComponent("/links/new")}`);
+      router.push(`/sign-in?redirectTo=${encodeURIComponent("/projects/new")}`);
     }
   }
 
