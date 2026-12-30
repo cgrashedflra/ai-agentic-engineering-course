@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LogoMark } from "@/components/landing/site-header";
 import {
   ArrowRightIcon,
@@ -38,6 +37,7 @@ import {
 
 export type PreviewWorkspaceProps = {
   title: string;
+  description?: string;
   mode: PreviewMode;
   targetUrl?: string;
   imageFileName?: string;
@@ -117,6 +117,7 @@ function PinShape({ muted }: { muted: boolean }) {
 export function PreviewWorkspace(props: PreviewWorkspaceProps) {
   const {
     title,
+    description,
     mode,
     targetUrl,
     imageFileName,
@@ -130,7 +131,6 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
     threads,
     viewer,
   } = props;
-  const router = useRouter();
 
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>("surface");
@@ -141,8 +141,6 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
   const [addressCopied, setAddressCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
-  const [checkFailed, setCheckFailed] = useState(false);
-  const [checking, setChecking] = useState(mode === "checking");
   const [surfaceSize, setSurfaceSize] = useState<{ width: number; height: number } | null>(null);
 
   const windowRef = useRef<HTMLDivElement | null>(null);
@@ -163,36 +161,7 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  const runCheck = useCallback(async () => {
-    setChecking(true);
-    setCheckFailed(false);
-    try {
-      const response = await fetch("check-link", { method: "POST" });
-      const body = (await response.json().catch(() => ({}))) as { mode?: string };
-      if (body.mode === "embed" || body.mode === "cannotShow" || body.mode === "image") {
-        router.refresh();
-      } else {
-        setCheckFailed(true);
-      }
-    } catch {
-      setCheckFailed(true);
-    } finally {
-      setChecking(false);
-    }
-  }, [router]);
-
-  useEffect(() => {
-    if (mode === "checking") {
-      // Runs once when the legacy checking mode first renders.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void runCheck();
-    }
-  }, [mode, runCheck]);
-
-  const effectiveMode: PreviewMode | "checkFailed" =
-    mode === "checking" && checkFailed ? "checkFailed" : mode;
-
-  const hasSurface = effectiveMode === "embed" || effectiveMode === "image";
+  const hasSurface = mode === "embed" || mode === "image";
 
   const pins = useMemo(
     () =>
@@ -229,7 +198,7 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [effectiveMode, mobileTab]);
+  }, [mode, mobileTab]);
 
   useEffect(() => {
     if (!selectedPinId) {
@@ -376,57 +345,7 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
   );
 
   const surfaceContent = (() => {
-    if (effectiveMode === "checking") {
-      return (
-        <div className="grid h-full place-items-center p-8">
-          <div role="status" className="text-center">
-            <span
-              aria-hidden="true"
-              className="mx-auto block h-11 w-11 animate-spin rounded-full border-4 border-border-lilac border-t-brand motion-reduce:animate-none"
-            />
-            <p className="mt-4 text-body-default font-bold text-ink">Checking this link…</p>
-            <p className="mt-1 text-body-small font-medium text-ink-soft">
-              We are checking whether this page can be shown here.
-            </p>
-          </div>
-        </div>
-      );
-    }
-    if (effectiveMode === "checkFailed") {
-      return (
-        <div className="grid h-full place-items-center p-8">
-          <div className="max-w-md text-center">
-            <h3 className="text-heading-4 font-bold text-ink">We could not check this link</h3>
-            <p className="mt-2 text-body-default font-medium text-ink-soft">
-              The check did not finish. You can open the live page in a new tab, or try the check
-              again.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              {targetUrl ? (
-                <a
-                  href={targetUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-13.5 items-center rounded-full bg-brand px-fig-xl text-label-strong text-ink transition-colors hover:bg-brand-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  Open live page
-                </a>
-              ) : null}
-              <Button
-                type="button"
-                variant="secondary"
-                loading={checking}
-                loadingLabel="Checking again"
-                onClick={() => void runCheck()}
-              >
-                Check again
-              </Button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    if (effectiveMode === "cannotShow") {
+    if (mode === "cannotShow") {
       return (
         <div className="grid h-full place-items-center overflow-y-auto p-8">
           <div className="w-full max-w-md text-center">
@@ -453,7 +372,7 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
         </div>
       );
     }
-    if (effectiveMode === "embed") {
+    if (mode === "embed") {
       return (
         <div ref={surfaceRef} className="relative h-full bg-warm">
           {targetUrl ? (
@@ -582,6 +501,11 @@ export function PreviewWorkspace(props: PreviewWorkspaceProps) {
           )}
           <div className="min-w-0 flex-1 basis-64">
             <h1 className="break-words text-heading-2 font-bold text-ink">{title}</h1>
+            {description ? (
+              <p className="mt-1 line-clamp-2 break-words text-body-small font-medium text-ink-soft">
+                {description}
+              </p>
+            ) : null}
             <div className="mt-1.5 flex min-w-0 items-center gap-2">
               <span aria-hidden="true" className="shrink-0 text-ink-soft">
                 <LinkIcon size={18} />

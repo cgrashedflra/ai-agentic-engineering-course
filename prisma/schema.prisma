@@ -111,6 +111,7 @@ model Project {
   tokenHash        String?       @unique
   tokenCiphertext  String?
   title            String
+  description      String?
   targetUrl        String?
   imageStorageKey  String?
   imageFileName    String?

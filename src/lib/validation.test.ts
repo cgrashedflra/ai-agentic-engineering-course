@@ -90,6 +90,40 @@ describe("publishLiveProjectSchema", () => {
     }
   });
 
+  it("rejects a description over 500 characters on every project input", () => {
+    const description = "d".repeat(501);
+    expect(
+      publishLiveProjectSchema.safeParse({
+        title: "Example",
+        description,
+        targetUrl: "example.com/page",
+        clientRequestId: uuid,
+      }).success,
+    ).toBe(false);
+    expect(
+      saveLiveDraftSchema.safeParse({
+        title: "Example",
+        description,
+        clientRequestId: uuid,
+      }).success,
+    ).toBe(false);
+    expect(
+      publishImageProjectSchema.safeParse({
+        title: "Example",
+        description,
+        stagingKey: "staging/user-1/abc.png",
+        clientRequestId: uuid,
+      }).success,
+    ).toBe(false);
+    expect(
+      saveImageDraftSchema.safeParse({
+        title: "Example",
+        description,
+        clientRequestId: uuid,
+      }).success,
+    ).toBe(false);
+  });
+
   // covers: AC-7
   it("drops any owner value a caller tries to supply", () => {
     const result = publishLiveProjectSchema.parse({

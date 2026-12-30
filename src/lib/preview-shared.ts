@@ -1,4 +1,4 @@
-export type PreviewMode = "image" | "checking" | "embed" | "cannotShow";
+export type PreviewMode = "image" | "embed" | "cannotShow";
 
 export type ShareLinkResult =
   | { kind: "ready"; publicUrl: string }
@@ -14,10 +14,7 @@ export function derivePreviewMode(facts: PreviewProjectFacts): PreviewMode {
   if (facts.hasImage) {
     return "image";
   }
-  if (facts.framingAllowed === null || facts.framingAllowed === undefined) {
-    return "checking";
-  }
-  if (facts.framingAllowed) {
+  if (facts.framingAllowed === true) {
     return "embed";
   }
   return "cannotShow";

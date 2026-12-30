@@ -52,6 +52,7 @@ export type AttachedImageInfo = {
 export type FinishDraftInitial = {
   id: string;
   title: string;
+  description?: string;
   targetUrl?: string;
   framingAllowed?: boolean | null;
   reasonSentence?: string;
@@ -156,6 +157,7 @@ type FramingViewState = { framingAllowed: boolean; reasonSentence?: string } | n
 type EntrySnapshot = {
   mode: Mode;
   title: string;
+  description: string;
   targetUrl: string;
   attached: AttachedImageInfo | null;
   framingView: FramingViewState;
@@ -166,6 +168,7 @@ function blankEntrySnapshot(): EntrySnapshot {
   return {
     mode: "live",
     title: "",
+    description: "",
     targetUrl: "",
     attached: null,
     framingView: null,
@@ -176,6 +179,7 @@ function blankEntrySnapshot(): EntrySnapshot {
 type FormValueSnapshot = {
   mode: Mode;
   title: string;
+  description: string;
   targetUrl: string;
   attached: AttachedImageInfo | null;
   framingView: FramingViewState;
@@ -186,6 +190,7 @@ type FormValueSnapshot = {
   showDiscardConfirm: boolean;
   formError: string | undefined;
   titleError: string | undefined;
+  descriptionError: string | undefined;
   urlError: string | undefined;
   fileError: string | undefined;
   checkFailedSentence: string | undefined;
@@ -199,6 +204,7 @@ function valueSnapshot(values: FormValueSnapshot): FormValueSnapshot {
   return {
     mode: values.mode,
     title: values.title,
+    description: values.description,
     targetUrl: values.targetUrl,
     attached: values.attached,
     framingView: values.framingView,
@@ -209,6 +215,7 @@ function valueSnapshot(values: FormValueSnapshot): FormValueSnapshot {
     showDiscardConfirm: values.showDiscardConfirm,
     formError: values.formError,
     titleError: values.titleError,
+    descriptionError: values.descriptionError,
     urlError: values.urlError,
     fileError: values.fileError,
     checkFailedSentence: values.checkFailedSentence,
@@ -223,6 +230,7 @@ function draftEntrySnapshot(draft: FinishDraftInitial): EntrySnapshot {
   return {
     mode: draft.image ? "image" : "live",
     title: draft.title,
+    description: draft.description ?? "",
     targetUrl: draft.targetUrl ?? "",
     attached: draft.image
       ? {
@@ -253,6 +261,7 @@ function mountValueSnapshot(
       : initialPendingLink
         ? defaultWebTitle(initialPendingLink)
         : "",
+    description: initialDraft?.description ?? "",
     targetUrl: initialDraft?.targetUrl ?? initialPendingLink ?? "",
     attached: entry.attached,
     framingView: entry.framingView,
@@ -263,6 +272,7 @@ function mountValueSnapshot(
     showDiscardConfirm: false,
     formError: undefined,
     titleError: undefined,
+    descriptionError: undefined,
     urlError: undefined,
     fileError: undefined,
     checkFailedSentence: undefined,
@@ -302,6 +312,8 @@ function NewProjectFormInner({
         : "",
   );
   const [titleError, setTitleError] = useState<string | undefined>(undefined);
+  const [description, setDescription] = useState(() => initialDraft?.description ?? "");
+  const [descriptionError, setDescriptionError] = useState<string | undefined>(undefined);
   const [targetUrl, setTargetUrl] = useState(
     () => initialDraft?.targetUrl ?? initialPendingLink ?? "",
   );
@@ -367,8 +379,10 @@ function NewProjectFormInner({
     }
     setMode(entry.mode);
     setTitle(entry.title);
+    setDescription(entry.description);
     setTargetUrl(entry.targetUrl);
     setTitleError(undefined);
+    setDescriptionError(undefined);
     setUrlError(undefined);
     setFileError(undefined);
     setFile(null);
@@ -392,6 +406,7 @@ function NewProjectFormInner({
     latestSnapshotRef.current = valueSnapshot({
       mode,
       title,
+      description,
       targetUrl,
       attached,
       framingView,
@@ -402,6 +417,7 @@ function NewProjectFormInner({
       showDiscardConfirm,
       formError,
       titleError,
+      descriptionError,
       urlError,
       fileError,
       checkFailedSentence,
@@ -544,6 +560,7 @@ function NewProjectFormInner({
 
   function applyFieldErrors(outcome: Extract<ProjectResult, { kind: "error" }>) {
     setTitleError(outcome.fieldErrors.title);
+    setDescriptionError(outcome.fieldErrors.description);
     setUrlError(outcome.fieldErrors.targetUrl);
     setFileError(outcome.fieldErrors.stagingKey);
     setFormError(outcome.formError);
@@ -616,12 +633,19 @@ function NewProjectFormInner({
         entrySnapshotRef.current = {
           mode,
           title: title.trim(),
+          description: description.trim(),
           targetUrl: normalizeWebUrl(targetUrl.trim()) ?? targetUrl.trim(),
           attached: nextAttached ? { ...nextAttached } : null,
           framingView: framingView ? { ...framingView } : null,
           draftId: outcome.projectId,
         };
       }
+      return;
+    }
+    if (outcome.kind === "alreadyPublished") {
+      clearPendingProject();
+      forgetEntryState();
+      setResult({ kind: "alreadyPublished" });
       return;
     }
     if (outcome.kind === "error") {
@@ -714,6 +738,7 @@ function NewProjectFormInner({
     try {
       const outcome = await publishLiveProject({
         title: title.trim(),
+        description: description.trim(),
         targetUrl: link.url,
         clientRequestId,
         ...(draftId ? { projectId: draftId } : {}),
@@ -739,6 +764,7 @@ function NewProjectFormInner({
     try {
       const outcome = await saveLiveDraft({
         title: title.trim(),
+        description: description.trim(),
         ...(link.url ? { targetUrl: link.url } : {}),
         clientRequestId,
         ...(draftId ? { projectId: draftId } : {}),
@@ -798,6 +824,7 @@ function NewProjectFormInner({
       }
       const outcome = await publishImageProject({
         title: title.trim(),
+        description: description.trim(),
         ...(link.url ? { targetUrl: link.url } : {}),
         clientRequestId,
         ...(draftId ? { projectId: draftId } : {}),
@@ -840,6 +867,7 @@ function NewProjectFormInner({
       }
       const outcome = await saveImageDraft({
         title: title.trim(),
+        description: description.trim(),
         ...(link.url ? { targetUrl: link.url } : {}),
         clientRequestId,
         ...(draftId ? { projectId: draftId } : {}),
@@ -1104,6 +1132,27 @@ function NewProjectFormInner({
               variant="comment"
               disabled={busy}
             />
+            <div className="mt-5">
+              <Input
+                label="Description (optional)"
+                type="text"
+                autoComplete="off"
+                maxLength={500}
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setDescriptionError(undefined);
+                }}
+                error={descriptionError}
+                onClear={() => {
+                  setDescription("");
+                  setDescriptionError(undefined);
+                }}
+                hint="Shown under the title on the preview page."
+                variant="comment"
+                disabled={busy}
+              />
+            </div>
             <h2 className="mt-6 text-heading-3 font-bold text-ink">Live preview</h2>
             <p className="mt-2 max-w-xl text-body-small font-medium text-ink-soft">
               Paste the page address. We check whether it can be shown in a frame here.
@@ -1194,6 +1243,27 @@ function NewProjectFormInner({
               variant="comment"
               disabled={busy}
             />
+            <div className="mt-5">
+              <Input
+                label="Description (optional)"
+                type="text"
+                autoComplete="off"
+                maxLength={500}
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setDescriptionError(undefined);
+                }}
+                error={descriptionError}
+                onClear={() => {
+                  setDescription("");
+                  setDescriptionError(undefined);
+                }}
+                hint="Shown under the title on the preview page."
+                variant="comment"
+                disabled={busy}
+              />
+            </div>
             <h2 className="mt-6 text-heading-3 font-bold text-ink">Image</h2>
             <p className="mt-2 max-w-xl text-body-small font-medium text-ink-soft">
               Upload the image people will review. The website link is optional and only helps

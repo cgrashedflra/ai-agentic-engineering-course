@@ -55,6 +55,7 @@ export default async function OwnerProjectPage({ params }: { params: Promise<{ i
   return (
     <PreviewWorkspace
       title={preview.title}
+      description={preview.description}
       mode={preview.mode}
       targetUrl={preview.targetUrl}
       imageFileName={preview.imageFileName}

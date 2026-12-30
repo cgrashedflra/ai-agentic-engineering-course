@@ -3,11 +3,11 @@ ALTER TABLE "ShareLink" DROP CONSTRAINT "ShareLink_target_group_check";
 ALTER TABLE "ShareLink" DROP CONSTRAINT "ShareLink_framing_pair_check";
 ALTER TABLE "ShareLink" DROP CONSTRAINT "ShareLink_manual_image_check";
 
--- Backfill required titles from the image file name or the site host name
+-- Backfill required titles from the image file name or the site host name, capped to 120 characters
 UPDATE "ShareLink" SET "title" = CASE
-    WHEN "title" IS NOT NULL AND length(btrim("title", E' \t\n\r\f\v')) > 0 THEN "title"
-    WHEN "targetKind" = 'IMAGE' THEN COALESCE(NULLIF(btrim("imageFileName", E' \t\n\r\f\v'), ''), 'Untitled project')
-    ELSE COALESCE(
+    WHEN "title" IS NOT NULL AND length(btrim("title", E' \t\n\r\f\v')) > 0 THEN left(btrim("title", E' \t\n\r\f\v'), 120)
+    WHEN "targetKind" = 'IMAGE' THEN left(COALESCE(NULLIF(btrim("imageFileName", E' \t\n\r\f\v'), ''), 'Untitled project'), 120)
+    ELSE left(COALESCE(
         NULLIF(
             regexp_replace(
                 split_part(split_part(regexp_replace("targetUrl", '^https?://', '', 'i'), '/', 1), ':', 1),
@@ -18,7 +18,7 @@ UPDATE "ShareLink" SET "title" = CASE
             ''
         ),
         'Untitled project'
-    )
+    ), 120)
 END;
 
 -- Fold manual image facts into the one image group on those rows.
@@ -185,4 +185,17 @@ ALTER TABLE "Project" ADD CONSTRAINT "Project_published_image_framing_check" CHE
         "imageHeight"
     ) < 6
     OR ("framingAllowed" IS NULL AND "framingCheckedAt" IS NULL AND "framingReason" IS NULL)
+);
+
+ALTER TABLE "Project" ADD CONSTRAINT "Project_published_live_framing_check" CHECK (
+    "status" = 'DRAFT'
+    OR num_nonnulls(
+        "imageStorageKey",
+        "imageFileName",
+        "imageContentType",
+        "imageSizeBytes",
+        "imageWidth",
+        "imageHeight"
+    ) = 6
+    OR ("framingAllowed" IS NOT NULL AND "framingCheckedAt" IS NOT NULL)
 );

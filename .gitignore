@@ -50,5 +50,9 @@ next-env.d.ts
 #prompts
 .prompts
 
+#test results
+test-results/
+/test-results
+
 #local image storage
 /storage/

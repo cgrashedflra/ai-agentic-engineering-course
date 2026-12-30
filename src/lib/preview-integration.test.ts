@@ -32,12 +32,7 @@ const {
   publishLiveProjectForUser,
   saveLiveDraftForUser,
 } = await import("./projects");
-const {
-  checkLegacyProjectByOwnerId,
-  checkLegacyProjectByToken,
-  readPreviewByToken,
-  resolveOwnerPreview,
-} = await import("./preview");
+const { readPreviewByToken, resolveOwnerPreview } = await import("./preview");
 
 let dbReady = false;
 const createdUserIds: string[] = [];
@@ -99,19 +94,14 @@ const refusedFraming = async (): Promise<FramingCheckOutcome> => ({
   arrived: true,
   reasonCode: "FRAMING_REFUSED",
 });
-const silentFraming = async (): Promise<FramingCheckOutcome> => ({
-  usable: false,
-  arrived: false,
-  reasonCode: "UNREACHABLE",
-});
 const usableFraming = async (): Promise<FramingCheckOutcome> => ({
   usable: true,
   arrived: true,
   reasonCode: null,
 });
 
-describe("preview reads, legacy checks, drafts, and publishing against the real database", () => {
-  it("reads a legacy project as checking, then stores the first ruling once", async (ctx) => {
+describe("preview reads, drafts, and publishing against the real database", () => {
+  it("reads a published project with its description, threads, and people", async (ctx) => {
     if (!dbReady) {
       ctx.skip();
       return;
@@ -123,8 +113,11 @@ describe("preview reads, legacy checks, drafts, and publishing against the real 
         ownerId: userId,
         status: "PUBLISHED",
         tokenHash,
-        title: "Legacy page",
-        targetUrl: "https://example.com/legacy",
+        title: "Described page",
+        description: "A short note under the title",
+        targetUrl: "https://example.com/page",
+        framingAllowed: true,
+        framingCheckedAt: new Date("2026-12-30T00:00:00.000Z"),
       },
     });
     const root = await prisma.comment.create({
@@ -148,43 +141,25 @@ describe("preview reads, legacy checks, drafts, and publishing against the real 
       },
     });
 
-    const before = await readPreviewByToken(token);
-    expect(before?.mode).toBe("checking");
-    expect(before?.threads).toHaveLength(1);
-    expect(before?.threads[0]?.replies).toHaveLength(1);
-    expect(before?.people.map((person) => person.name)).toEqual(["Preview Owner", "Ada Client"]);
-    expect(before?.people[0]?.isOwner).toBe(true);
-    expect(JSON.stringify(before)).not.toContain(tokenHash);
-    expect(JSON.stringify(before?.people)).not.toContain(userId);
-    expect(JSON.stringify(before?.threads)).not.toContain(userId);
-
-    const inconclusive = await checkLegacyProjectByToken(token, silentFraming);
-    expect(inconclusive.mode).toBe("inconclusive");
-    const stored = await prisma.project.findUnique({ where: { id: project.id } });
-    expect(stored?.framingAllowed).toBeNull();
-    expect(stored?.framingCheckedAt).toBeNull();
-    expect(stored?.framingReason).toBeNull();
-
-    const ruled = await checkLegacyProjectByToken(token, usableFraming);
-    expect(ruled.mode).toBe("embed");
-    const after = await prisma.project.findUnique({ where: { id: project.id } });
-    expect(after?.framingAllowed).toBe(true);
-    expect(after?.framingCheckedAt).toBeInstanceOf(Date);
-
-    const again = await checkLegacyProjectByToken(token, refusedFraming);
-    expect(again.mode).toBe("embed");
+    const preview = await readPreviewByToken(token);
+    expect(preview?.mode).toBe("embed");
+    expect(preview?.title).toBe("Described page");
+    expect(preview?.description).toBe("A short note under the title");
+    expect(preview?.threads).toHaveLength(1);
+    expect(preview?.threads[0]?.replies).toHaveLength(1);
+    expect(preview?.people.map((person) => person.name)).toEqual(["Preview Owner", "Ada Client"]);
+    expect(preview?.people[0]?.isOwner).toBe(true);
+    expect(JSON.stringify(preview)).not.toContain(tokenHash);
+    expect(JSON.stringify(preview?.people)).not.toContain(userId);
+    expect(JSON.stringify(preview?.threads)).not.toContain(userId);
+    expect(await readPreviewByToken("unknown-token-value")).toBeNull();
   });
 
-  it("returns not found for an unknown token and stores a refused ruling as cannotShow", async (ctx) => {
+  it("reads a refused published live project as cannotShow with its reason", async (ctx) => {
     if (!dbReady) {
       ctx.skip();
       return;
     }
-    expect(await readPreviewByToken("unknown-token-value")).toBeNull();
-    expect((await checkLegacyProjectByToken("unknown-token-value", usableFraming)).mode).toBe(
-      "notFound",
-    );
-
     const userId = await makeUser();
     const { token, tokenHash } = createPublicToken();
     await prisma.project.create({
@@ -194,43 +169,36 @@ describe("preview reads, legacy checks, drafts, and publishing against the real 
         tokenHash,
         title: "Blocked page",
         targetUrl: "https://example.com/blocked",
+        framingAllowed: false,
+        framingCheckedAt: new Date("2026-12-30T00:00:00.000Z"),
+        framingReason: "FRAMING_REFUSED",
       },
     });
-    const ruled = await checkLegacyProjectByToken(token, refusedFraming);
-    expect(ruled.mode).toBe("cannotShow");
     const preview = await readPreviewByToken(token);
     expect(preview?.mode).toBe("cannotShow");
     expect(preview?.framingReason).toBe("FRAMING_REFUSED");
     expect(hashPublicToken(token)).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("checks a legacy project by owner id only for its owner", async (ctx) => {
+  it("rejects a published live project without the ruling pair in the database", async (ctx) => {
     if (!dbReady) {
       ctx.skip();
       return;
     }
     const userId = await makeUser();
-    const strangerId = await makeUser("Stranger");
     const { tokenHash } = createPublicToken();
-    const project = await prisma.project.create({
-      data: {
-        ownerId: userId,
-        status: "PUBLISHED",
-        tokenHash,
-        title: "Owner checked page",
-        targetUrl: "https://example.com/owner-checked",
-      },
-    });
-
-    const stranger = await checkLegacyProjectByOwnerId(strangerId, project.id, usableFraming);
-    expect(stranger.mode).toBe("notFound");
-    const untouched = await prisma.project.findUnique({ where: { id: project.id } });
-    expect(untouched?.framingAllowed).toBeNull();
-
-    const owned = await checkLegacyProjectByOwnerId(userId, project.id, usableFraming);
-    expect(owned.mode).toBe("embed");
-    const stored = await prisma.project.findUnique({ where: { id: project.id } });
-    expect(stored?.framingAllowed).toBe(true);
+    await expect(
+      prisma.project.create({
+        data: {
+          ownerId: userId,
+          status: "PUBLISHED",
+          tokenHash,
+          title: "No ruling",
+          targetUrl: "https://example.com/no-ruling",
+        },
+      }),
+    ).rejects.toThrow();
+    expect(await prisma.project.count({ where: { ownerId: userId } })).toBe(0);
   });
 
   it("saves no row for a blocked live publish, saves that attempt as a draft, then publishes it as an image project", async (ctx) => {
@@ -464,5 +432,55 @@ describe("preview reads, legacy checks, drafts, and publishing against the real 
     expect(row?.imageStorageKey).toBeNull();
     expect(row?.imageFileName).toBeNull();
     expect(row?.framingAllowed).toBe(true);
+  });
+
+  it("stores, loads, and publishes an optional project description", async (ctx) => {
+    if (!dbReady) {
+      ctx.skip();
+      return;
+    }
+    const userId = await makeUser();
+    const clientRequestId = randomUUID();
+    const saved = await saveLiveDraftForUser(userId, {
+      title: "Described draft",
+      description: "Notes for reviewers",
+      clientRequestId,
+    });
+    expect(saved.kind).toBe("draftSaved");
+    if (saved.kind !== "draftSaved") {
+      return;
+    }
+    const loadedDraft = await loadDraftProjectForUser(userId, saved.projectId);
+    expect(loadedDraft?.description).toBe("Notes for reviewers");
+
+    const published = await publishLiveProjectForUser(
+      userId,
+      {
+        title: "Described live",
+        description: "Shown under the title",
+        targetUrl: "https://example.com/described",
+        clientRequestId,
+        projectId: saved.projectId,
+      },
+      usableFraming,
+    );
+    expect(published.kind).toBe("published");
+    if (published.kind !== "published") {
+      return;
+    }
+    const publicToken = published.publicUrl.split("/r/").pop() ?? "";
+    const preview = await readPreviewByToken(publicToken);
+    expect(preview?.description).toBe("Shown under the title");
+
+    const blankSaved = await saveLiveDraftForUser(userId, {
+      title: "No description",
+      description: "   ",
+      clientRequestId: randomUUID(),
+    });
+    expect(blankSaved.kind).toBe("draftSaved");
+    if (blankSaved.kind === "draftSaved") {
+      const blankRow = await prisma.project.findUnique({ where: { id: blankSaved.projectId } });
+      expect(blankRow?.description).toBeNull();
+    }
   });
 });

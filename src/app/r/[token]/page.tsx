@@ -70,6 +70,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ token:
   return (
     <PreviewWorkspace
       title={preview.title}
+      description={preview.description}
       mode={preview.mode}
       targetUrl={preview.targetUrl}
       imageFileName={preview.imageFileName}

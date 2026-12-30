@@ -12,8 +12,8 @@ describe("preview mode derivation", () => {
   it("maps stored facts to each center mode in order", () => {
     expect(derivePreviewMode({ hasImage: true, framingAllowed: null })).toBe("image");
     expect(derivePreviewMode({ hasImage: true, framingAllowed: false })).toBe("image");
-    expect(derivePreviewMode({ hasImage: false })).toBe("checking");
-    expect(derivePreviewMode({ hasImage: false, framingAllowed: null })).toBe("checking");
+    expect(derivePreviewMode({ hasImage: false })).toBe("cannotShow");
+    expect(derivePreviewMode({ hasImage: false, framingAllowed: null })).toBe("cannotShow");
     expect(derivePreviewMode({ hasImage: false, framingAllowed: true })).toBe("embed");
     expect(derivePreviewMode({ hasImage: false, framingAllowed: false })).toBe("cannotShow");
   });

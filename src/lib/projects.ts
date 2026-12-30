@@ -63,6 +63,7 @@ export type ProjectResult =
 export type DraftProjectData = {
   id: string;
   title: string;
+  description?: string;
   targetUrl?: string;
   framingAllowed?: boolean | null;
   framingReason?: FramingReasonCode | null;
@@ -89,6 +90,7 @@ const projectRowSelect = {
   status: true,
   clientRequestId: true,
   title: true,
+  description: true,
   targetUrl: true,
   imageStorageKey: true,
   imageFileName: true,
@@ -106,6 +108,7 @@ type ProjectRow = {
   status: "DRAFT" | "PUBLISHED";
   clientRequestId: string | null;
   title: string;
+  description: string | null;
   targetUrl: string | null;
   imageStorageKey: string | null;
   imageFileName: string | null;
@@ -159,6 +162,18 @@ async function findByClientRequestId(
   });
 }
 
+async function findProjectRowById(ownerId: string, projectId: string): Promise<ProjectRow | null> {
+  return prisma.project.findFirst({
+    where: { id: projectId, ownerId },
+    select: projectRowSelect,
+  });
+}
+
+function normalizedDescription(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed ? trimmed : null;
+}
+
 type TargetLoad =
   | { kind: "none" }
   | { kind: "draft"; row: ProjectRow }
@@ -191,12 +206,6 @@ const draftNotFoundResult: ProjectResult = {
   kind: "error",
   fieldErrors: {},
   formError: "That draft could not be found. Refresh and try again.",
-};
-
-const alreadyPublishedDraftResult: ProjectResult = {
-  kind: "error",
-  fieldErrors: {},
-  formError: "This project is already published. Refresh and try again.",
 };
 
 function encodeCursor(createdAt: Date, id: string): string {
@@ -284,6 +293,7 @@ export async function loadDraftProjectForUser(
   return {
     id: row.id,
     title: row.title,
+    ...(row.description ? { description: row.description } : {}),
     ...(row.targetUrl ? { targetUrl: row.targetUrl } : {}),
     framingAllowed: row.framingAllowed,
     framingReason: row.framingReason,
@@ -572,6 +582,16 @@ async function resolveImageFields(
   };
 }
 
+async function discardUnreferencedFinal(
+  storage: StoragePort,
+  resolution: Extract<ImageResolution, { kind: "ok" }> | null,
+  savedImageStorageKey: string | null | undefined,
+): Promise<void> {
+  if (resolution?.stagingKey && savedImageStorageKey !== resolution.fields.imageStorageKey) {
+    await deleteQuietly(storage, resolution.fields.imageStorageKey);
+  }
+}
+
 function normalizedOptionalUrl(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) {
@@ -597,6 +617,7 @@ export async function publishLiveProjectForUser(
     };
   }
   const { title, clientRequestId, projectId } = parsed.data;
+  const description = normalizedDescription(parsed.data.description);
   const target = await loadTarget(userId, { projectId, clientRequestId });
   if (target.kind === "notFound") {
     return draftNotFoundResult;
@@ -614,6 +635,7 @@ export async function publishLiveProjectForUser(
         where: { id: draftRow.id, ownerId: userId, status: "DRAFT" },
         data: {
           title,
+          description,
           targetUrl: normalizedUrl,
           framingAllowed: false,
           framingCheckedAt: new Date(),
@@ -641,6 +663,7 @@ export async function publishLiveProjectForUser(
         where: { id: draftRow.id, ownerId: userId, status: "DRAFT" },
         data: {
           title,
+          description,
           targetUrl: normalizedUrl,
           ...clearImageFields,
           framingAllowed: true,
@@ -652,9 +675,9 @@ export async function publishLiveProjectForUser(
         },
       });
       if (updated.count !== 1) {
-        const raced = await findByClientRequestId(userId, clientRequestId);
-        if (raced?.status === "PUBLISHED") {
-          return { kind: "alreadyPublished", projectId: raced.id };
+        const fresh = await findProjectRowById(userId, draftRow.id);
+        if (fresh?.status === "PUBLISHED") {
+          return { kind: "alreadyPublished", projectId: fresh.id };
         }
         return {
           kind: "error",
@@ -680,6 +703,7 @@ export async function publishLiveProjectForUser(
         tokenHash,
         tokenCiphertext,
         title,
+        description,
         targetUrl: normalizedUrl,
         framingAllowed: true,
         framingCheckedAt: new Date(),
@@ -712,6 +736,7 @@ export async function saveLiveDraftForUser(
     return { kind: "error", fieldErrors: fieldErrorsFromZod(parsed.error) };
   }
   const { title, clientRequestId, projectId } = parsed.data;
+  const description = normalizedDescription(parsed.data.description);
   const rawUrl = parsed.data.targetUrl?.trim() ?? "";
   const normalizedUrl = rawUrl ? normalizeWebUrl(rawUrl) : null;
   if (rawUrl && !normalizedUrl) {
@@ -726,7 +751,7 @@ export async function saveLiveDraftForUser(
     return draftNotFoundResult;
   }
   if (target.kind === "published") {
-    return alreadyPublishedDraftResult;
+    return { kind: "alreadyPublished", projectId: target.row.id };
   }
   const draftRow = target.kind === "draft" ? target.row : null;
 
@@ -748,9 +773,13 @@ export async function saveLiveDraftForUser(
     if (draftRow) {
       const updated = await prisma.project.updateMany({
         where: { id: draftRow.id, ownerId: userId, status: "DRAFT" },
-        data: { title, targetUrl: normalizedUrl, ...framingFields },
+        data: { title, description, targetUrl: normalizedUrl, ...framingFields },
       });
       if (updated.count !== 1) {
+        const fresh = await findProjectRowById(userId, draftRow.id);
+        if (fresh?.status === "PUBLISHED") {
+          return { kind: "alreadyPublished", projectId: fresh.id };
+        }
         return {
           kind: "error",
           fieldErrors: {},
@@ -767,6 +796,7 @@ export async function saveLiveDraftForUser(
         status: "DRAFT",
         tokenHash: null,
         title,
+        description,
         targetUrl: normalizedUrl,
         ...framingFields,
       },
@@ -780,7 +810,7 @@ export async function saveLiveDraftForUser(
         return { kind: "draftSaved", projectId: raced.id };
       }
       if (raced) {
-        return alreadyPublishedDraftResult;
+        return { kind: "alreadyPublished", projectId: raced.id };
       }
     }
     throw error;
@@ -797,6 +827,7 @@ export async function publishImageProjectForUser(
     return { kind: "error", fieldErrors: fieldErrorsFromZod(parsed.error) };
   }
   const { title, clientRequestId, projectId } = parsed.data;
+  const description = normalizedDescription(parsed.data.description);
   const rawUrl = parsed.data.targetUrl?.trim() ?? "";
   const visitUrl = normalizedOptionalUrl(parsed.data.targetUrl);
   if (rawUrl && !visitUrl) {
@@ -840,6 +871,7 @@ export async function publishImageProjectForUser(
         },
         data: {
           title,
+          description,
           targetUrl: visitUrl,
           ...fields,
           ...clearFramingFields,
@@ -849,9 +881,10 @@ export async function publishImageProjectForUser(
         },
       });
       if (updated.count !== 1) {
-        const raced = await findByClientRequestId(userId, clientRequestId);
-        if (raced?.status === "PUBLISHED") {
-          return { kind: "alreadyPublished", projectId: raced.id };
+        const fresh = await findProjectRowById(userId, draftRow.id);
+        await discardUnreferencedFinal(storage, resolution, fresh?.imageStorageKey);
+        if (fresh?.status === "PUBLISHED") {
+          return { kind: "alreadyPublished", projectId: fresh.id };
         }
         return {
           kind: "error",
@@ -876,6 +909,7 @@ export async function publishImageProjectForUser(
         tokenHash,
         tokenCiphertext,
         title,
+        description,
         targetUrl: visitUrl,
         ...fields,
       },
@@ -888,12 +922,18 @@ export async function publishImageProjectForUser(
   } catch (error) {
     if (isUniqueViolation(error)) {
       const raced = await findByClientRequestId(userId, clientRequestId);
+      await discardUnreferencedFinal(storage, resolution, raced?.imageStorageKey);
       if (raced?.status === "PUBLISHED") {
         return { kind: "alreadyPublished", projectId: raced.id };
       }
       if (raced) {
         return publishImageProjectForUser(userId, input, storage);
       }
+    } else {
+      const saved = draftRow
+        ? await findProjectRowById(userId, draftRow.id)
+        : await findByClientRequestId(userId, clientRequestId);
+      await discardUnreferencedFinal(storage, resolution, saved?.imageStorageKey);
     }
     throw error;
   }
@@ -909,6 +949,7 @@ export async function saveImageDraftForUser(
     return { kind: "error", fieldErrors: fieldErrorsFromZod(parsed.error) };
   }
   const { title, clientRequestId, projectId } = parsed.data;
+  const description = normalizedDescription(parsed.data.description);
   const rawUrl = parsed.data.targetUrl?.trim() ?? "";
   const visitUrl = normalizedOptionalUrl(parsed.data.targetUrl);
   if (rawUrl && !visitUrl) {
@@ -923,7 +964,7 @@ export async function saveImageDraftForUser(
     return draftNotFoundResult;
   }
   if (target.kind === "published") {
-    return alreadyPublishedDraftResult;
+    return { kind: "alreadyPublished", projectId: target.row.id };
   }
   const draftRow = target.kind === "draft" ? target.row : null;
 
@@ -955,12 +996,18 @@ export async function saveImageDraftForUser(
         },
         data: {
           title,
+          description,
           targetUrl: visitUrl,
           ...(resolution ? resolution.fields : {}),
           ...framingData,
         },
       });
       if (updated.count !== 1) {
+        const fresh = await findProjectRowById(userId, draftRow.id);
+        await discardUnreferencedFinal(storage, resolution, fresh?.imageStorageKey);
+        if (fresh?.status === "PUBLISHED") {
+          return { kind: "alreadyPublished", projectId: fresh.id };
+        }
         return {
           kind: "error",
           fieldErrors: {},
@@ -987,6 +1034,7 @@ export async function saveImageDraftForUser(
         status: "DRAFT",
         tokenHash: null,
         title,
+        description,
         targetUrl: visitUrl,
         ...(resolution ? resolution.fields : {}),
       },
@@ -999,12 +1047,18 @@ export async function saveImageDraftForUser(
   } catch (error) {
     if (isUniqueViolation(error)) {
       const raced = await findByClientRequestId(userId, clientRequestId);
+      await discardUnreferencedFinal(storage, resolution, raced?.imageStorageKey);
       if (raced?.status === "DRAFT") {
         return { kind: "draftSaved", projectId: raced.id };
       }
       if (raced) {
-        return alreadyPublishedDraftResult;
+        return { kind: "alreadyPublished", projectId: raced.id };
       }
+    } else {
+      const saved = draftRow
+        ? await findProjectRowById(userId, draftRow.id)
+        : await findByClientRequestId(userId, clientRequestId);
+      await discardUnreferencedFinal(storage, resolution, saved?.imageStorageKey);
     }
     throw error;
   }

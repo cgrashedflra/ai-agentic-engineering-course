@@ -1,4 +1,4 @@
-import { runFramingCheck, type FramingCheckOutcome, type FramingReasonCode } from "./framing-check";
+import type { FramingReasonCode } from "./framing-check";
 import { prisma } from "./prisma";
 import {
   buildThreads,
@@ -9,12 +9,13 @@ import {
   type PreviewMode,
   type PreviewThread,
 } from "./preview-shared";
-import { hashPublicToken, publicLinkOrigin } from "./public-token";
+import { hashPublicToken } from "./public-token";
 
 export type PreviewProjectData = {
   id: string;
   ownerId: string;
   title: string;
+  description?: string;
   targetUrl?: string;
   imageFileName?: string;
   mode: PreviewMode;
@@ -40,6 +41,7 @@ function safeImageSrc(value: string | null | undefined): string | undefined {
 const previewSelect = {
   id: true,
   title: true,
+  description: true,
   targetUrl: true,
   imageFileName: true,
   imageStorageKey: true,
@@ -53,6 +55,7 @@ const previewSelect = {
 type PreviewRow = {
   id: string;
   title: string;
+  description: string | null;
   targetUrl: string | null;
   imageFileName: string | null;
   imageStorageKey: string | null;
@@ -111,6 +114,7 @@ async function assemblePreview(row: PreviewRow): Promise<PreviewProjectData> {
     id: row.id,
     ownerId: row.owner.id,
     title: row.title,
+    ...(row.description ? { description: row.description } : {}),
     ...(row.targetUrl ? { targetUrl: row.targetUrl } : {}),
     ...(row.imageFileName ? { imageFileName: row.imageFileName } : {}),
     mode: derivePreviewMode({
@@ -159,101 +163,4 @@ export async function resolveOwnerPreview(
     return { kind: "draft" };
   }
   return { kind: "published", data: await assemblePreview(row) };
-}
-
-export type LegacyFramingChecker = (targetUrl: string) => Promise<FramingCheckOutcome>;
-
-const defaultLegacyChecker: LegacyFramingChecker = (targetUrl) =>
-  runFramingCheck(targetUrl, {
-    appOrigin: publicLinkOrigin(process.env.BETTER_AUTH_URL),
-  });
-
-type LegacyProjectRow = {
-  id: string;
-  targetUrl: string | null;
-  imageStorageKey: string | null;
-  framingAllowed: boolean | null;
-};
-
-async function runLegacyCheckForRow(
-  row: LegacyProjectRow,
-  checkFraming: LegacyFramingChecker,
-): Promise<{ mode: PreviewMode | "inconclusive"; linkId: string }> {
-  if (row.imageStorageKey) {
-    return { mode: "image", linkId: row.id };
-  }
-  if (row.framingAllowed !== null) {
-    return {
-      mode: derivePreviewMode({ hasImage: false, framingAllowed: row.framingAllowed }),
-      linkId: row.id,
-    };
-  }
-  if (!row.targetUrl) {
-    return { mode: "inconclusive", linkId: row.id };
-  }
-  const outcome = await checkFraming(row.targetUrl);
-  if (!outcome.arrived) {
-    return { mode: "inconclusive", linkId: row.id };
-  }
-  const reasonCode = outcome.usable ? null : (outcome.reasonCode ?? "FRAMING_REFUSED");
-  const updated = await prisma.project.updateMany({
-    where: { id: row.id, framingAllowed: null },
-    data: {
-      framingAllowed: outcome.usable,
-      framingCheckedAt: new Date(),
-      framingReason: reasonCode,
-    },
-  });
-  if (updated.count === 1) {
-    return { mode: outcome.usable ? "embed" : "cannotShow", linkId: row.id };
-  }
-  const fresh = await prisma.project.findUnique({
-    where: { id: row.id },
-    select: { framingAllowed: true, imageStorageKey: true },
-  });
-  return {
-    mode: fresh
-      ? derivePreviewMode({
-          hasImage: Boolean(fresh.imageStorageKey),
-          framingAllowed: fresh.framingAllowed,
-        })
-      : "inconclusive",
-    linkId: row.id,
-  };
-}
-
-const legacySelect = {
-  id: true,
-  targetUrl: true,
-  imageStorageKey: true,
-  framingAllowed: true,
-} as const;
-
-export async function checkLegacyProjectByToken(
-  token: string,
-  checkFraming: LegacyFramingChecker = defaultLegacyChecker,
-): Promise<{ mode: PreviewMode | "inconclusive" | "notFound"; linkId?: string }> {
-  const row = await prisma.project.findFirst({
-    where: { tokenHash: hashPublicToken(token), status: "PUBLISHED" },
-    select: legacySelect,
-  });
-  if (!row) {
-    return { mode: "notFound" };
-  }
-  return runLegacyCheckForRow(row, checkFraming);
-}
-
-export async function checkLegacyProjectByOwnerId(
-  userId: string,
-  projectId: string,
-  checkFraming: LegacyFramingChecker = defaultLegacyChecker,
-): Promise<{ mode: PreviewMode | "inconclusive" | "notFound"; linkId?: string }> {
-  const row = await prisma.project.findFirst({
-    where: { id: projectId, ownerId: userId, status: "PUBLISHED" },
-    select: legacySelect,
-  });
-  if (!row) {
-    return { mode: "notFound" };
-  }
-  return runLegacyCheckForRow(row, checkFraming);
 }

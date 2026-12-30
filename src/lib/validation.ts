@@ -36,8 +36,15 @@ const optionalWebAddressSchema = z
 
 const optionalProjectIdSchema = z.string().trim().min(1).optional();
 
+const optionalDescriptionSchema = z
+  .string()
+  .trim()
+  .max(500, "Keep the description to 500 characters.")
+  .optional();
+
 export const publishLiveProjectSchema = z.object({
   title: requiredTitleSchema,
+  description: optionalDescriptionSchema,
   targetUrl: requiredWebAddressSchema,
   clientRequestId: clientRequestIdSchema,
   projectId: optionalProjectIdSchema,
@@ -45,6 +52,7 @@ export const publishLiveProjectSchema = z.object({
 
 export const saveLiveDraftSchema = z.object({
   title: requiredTitleSchema,
+  description: optionalDescriptionSchema,
   targetUrl: optionalWebAddressSchema,
   clientRequestId: clientRequestIdSchema,
   projectId: optionalProjectIdSchema,
@@ -52,6 +60,7 @@ export const saveLiveDraftSchema = z.object({
 
 const imageProjectBase = {
   title: requiredTitleSchema,
+  description: optionalDescriptionSchema,
   targetUrl: optionalWebAddressSchema,
   clientRequestId: clientRequestIdSchema,
   projectId: optionalProjectIdSchema,

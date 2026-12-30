@@ -32,6 +32,7 @@ const {
   listProjectsForUser,
   publishImageProjectForUser,
   publishLiveProjectForUser,
+  saveImageDraftForUser,
   saveLiveDraftForUser,
 } = await import("./projects");
 
@@ -81,7 +82,12 @@ async function makeUser(): Promise<string> {
 
 function fakeStorage(
   initial: Record<string, Uint8Array>,
-  options: { failRead?: boolean; failCopy?: boolean; failDelete?: boolean } = {},
+  options: {
+    failRead?: boolean;
+    failCopy?: boolean;
+    failDelete?: boolean;
+    onCopy?: (source: string, destination: string) => Promise<void> | void;
+  } = {},
 ) {
   const objects = new Map(Object.entries(initial));
   const copies: Array<{ source: string; destination: string }> = [];
@@ -102,6 +108,7 @@ function fakeStorage(
         throw new Error("missing source");
       }
       objects.set(destination, bytes);
+      await options.onCopy?.(source, destination);
     },
     async deleteObject(key) {
       if (options.failDelete) {
@@ -336,6 +343,116 @@ describe("project creation against the real database with stubbed storage", () =
     expect(await prisma.project.count({ where: { ownerId: userId } })).toBe(1);
   });
 
+  it("returns already published and cleans the copied final when an image publish loses a race", async (ctx) => {
+    if (!dbReady) {
+      ctx.skip();
+      return;
+    }
+    const userId = await makeUser();
+    const draft = await prisma.project.create({
+      data: {
+        ownerId: userId,
+        status: "DRAFT",
+        tokenHash: null,
+        clientRequestId: randomUUID(),
+        title: "Raced draft",
+      },
+    });
+    const objectId = randomUUID();
+    const stagingKey = `staging/${userId}/${objectId}.png`;
+    const finalKey = `images/${userId}/${objectId}.png`;
+    const fake = fakeStorage(
+      { [stagingKey]: await sampleBytes("png") },
+      {
+        async onCopy() {
+          await prisma.project.update({
+            where: { id: draft.id },
+            data: {
+              status: "PUBLISHED",
+              tokenHash: tokenHashFor(`winner-${draft.id}`),
+              targetUrl: "https://example.com/winner",
+              framingAllowed: true,
+              framingCheckedAt: new Date("2026-12-30T00:00:00.000Z"),
+            },
+          });
+        },
+      },
+    );
+
+    const result = await publishImageProjectForUser(
+      userId,
+      {
+        stagingKey,
+        projectId: draft.id,
+        clientRequestId: randomUUID(),
+        title: "Raced draft",
+        fileName: "race.png",
+      },
+      fake.port,
+    );
+    expect(result).toEqual({ kind: "alreadyPublished", projectId: draft.id });
+    expect(fake.copies).toHaveLength(1);
+    expect(fake.objects.has(stagingKey)).toBe(true);
+    expect(fake.objects.has(finalKey)).toBe(false);
+    const row = await prisma.project.findUnique({ where: { id: draft.id } });
+    expect(row?.status).toBe("PUBLISHED");
+    expect(row?.imageStorageKey).toBeNull();
+    expect(row?.targetUrl).toBe("https://example.com/winner");
+  });
+
+  it("returns already published and cleans the copied final when an image draft save loses a race", async (ctx) => {
+    if (!dbReady) {
+      ctx.skip();
+      return;
+    }
+    const userId = await makeUser();
+    const draft = await prisma.project.create({
+      data: {
+        ownerId: userId,
+        status: "DRAFT",
+        tokenHash: null,
+        clientRequestId: randomUUID(),
+        title: "Raced image draft",
+      },
+    });
+    const objectId = randomUUID();
+    const stagingKey = `staging/${userId}/${objectId}.png`;
+    const finalKey = `images/${userId}/${objectId}.png`;
+    const fake = fakeStorage(
+      { [stagingKey]: await sampleBytes("png") },
+      {
+        async onCopy() {
+          await prisma.project.update({
+            where: { id: draft.id },
+            data: {
+              status: "PUBLISHED",
+              tokenHash: tokenHashFor(`winner-draft-${draft.id}`),
+              targetUrl: "https://example.com/winner-draft",
+              framingAllowed: true,
+              framingCheckedAt: new Date("2026-12-30T00:00:00.000Z"),
+            },
+          });
+        },
+      },
+    );
+
+    const result = await saveImageDraftForUser(
+      userId,
+      {
+        stagingKey,
+        projectId: draft.id,
+        clientRequestId: randomUUID(),
+        title: "Raced image draft",
+        fileName: "race.png",
+      },
+      fake.port,
+    );
+    expect(result).toEqual({ kind: "alreadyPublished", projectId: draft.id });
+    expect(fake.copies).toHaveLength(1);
+    expect(fake.objects.has(stagingKey)).toBe(true);
+    expect(fake.objects.has(finalKey)).toBe(false);
+  });
+
   it("saves no row when the staged bytes are not an image", async (ctx) => {
     if (!dbReady) {
       ctx.skip();
@@ -400,6 +517,83 @@ describe("project creation against the real database with stubbed storage", () =
     });
     expect(blankDraft.kind).toBe("error");
     expect(await prisma.project.count({ where: { ownerId: userId } })).toBe(0);
+  });
+
+  it("returns already published when a live publish or live draft save loses a race", async (ctx) => {
+    if (!dbReady) {
+      ctx.skip();
+      return;
+    }
+    const userId = await makeUser();
+    const publishDraft = await prisma.project.create({
+      data: {
+        ownerId: userId,
+        status: "DRAFT",
+        tokenHash: null,
+        clientRequestId: randomUUID(),
+        title: "Raced live publish",
+      },
+    });
+    const publishResult = await publishLiveProjectForUser(
+      userId,
+      {
+        title: "Raced live publish",
+        targetUrl: "https://example.com/loser",
+        clientRequestId: randomUUID(),
+        projectId: publishDraft.id,
+      },
+      async () => {
+        await prisma.project.update({
+          where: { id: publishDraft.id },
+          data: {
+            status: "PUBLISHED",
+            tokenHash: tokenHashFor(`winner-live-publish-${publishDraft.id}`),
+            targetUrl: "https://example.com/winner",
+            framingAllowed: true,
+            framingCheckedAt: new Date("2026-12-30T00:00:00.000Z"),
+          },
+        });
+        return usableFraming();
+      },
+    );
+    expect(publishResult).toEqual({ kind: "alreadyPublished", projectId: publishDraft.id });
+    const publishedRow = await prisma.project.findUnique({ where: { id: publishDraft.id } });
+    expect(publishedRow?.targetUrl).toBe("https://example.com/winner");
+
+    const draftSave = await prisma.project.create({
+      data: {
+        ownerId: userId,
+        status: "DRAFT",
+        tokenHash: null,
+        clientRequestId: randomUUID(),
+        title: "Raced live draft",
+      },
+    });
+    const draftResult = await saveLiveDraftForUser(
+      userId,
+      {
+        title: "Raced live draft",
+        targetUrl: "https://example.com/loser-draft",
+        clientRequestId: randomUUID(),
+        projectId: draftSave.id,
+      },
+      async () => {
+        await prisma.project.update({
+          where: { id: draftSave.id },
+          data: {
+            status: "PUBLISHED",
+            tokenHash: tokenHashFor(`winner-live-draft-${draftSave.id}`),
+            targetUrl: "https://example.com/winner-draft",
+            framingAllowed: true,
+            framingCheckedAt: new Date("2026-12-30T00:00:00.000Z"),
+          },
+        });
+        return usableFraming();
+      },
+    );
+    expect(draftResult).toEqual({ kind: "alreadyPublished", projectId: draftSave.id });
+    const savedRow = await prisma.project.findUnique({ where: { id: draftSave.id } });
+    expect(savedRow?.targetUrl).toBe("https://example.com/winner-draft");
   });
 
   it("saves a title only draft with no token and no framing ruling", async (ctx) => {
@@ -571,6 +765,8 @@ describe("project creation against the real database with stubbed storage", () =
         tokenHash: tokenHashFor(`other-${otherId}`),
         title: "Someone else page",
         targetUrl: "https://elsewhere.example/newest",
+        framingAllowed: true,
+        framingCheckedAt: new Date("2026-04-01T00:00:00.000Z"),
         createdAt: new Date("2026-04-01T00:00:00.000Z"),
       },
     });
@@ -634,6 +830,8 @@ describe("project creation against the real database with stubbed storage", () =
         tokenHash: tokenHashFor(`padded-${userId}-${index}`),
         title: `Padded ${index}`,
         targetUrl: "https://example.com/padded",
+        framingAllowed: true,
+        framingCheckedAt: base,
         createdAt: new Date(base.getTime() + index * 60_000),
       })),
     });

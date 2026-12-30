@@ -79,7 +79,7 @@ Visual language, layout, and base components so the preview page and the link li
 
 A sharer creates an email and password account, signs in, and manages a simple list of their own share links, with no projects or folders yet (basis: sign in handles passwords, so this one feature carries a higher tier than the project default; links only keeps Release 1 small).
 Spec: [0005](../specs/0005-sharer-sign-in/index.md)
-Code in: `src/lib/auth.ts`, `src/lib/links.ts`, `src/app/sign-in/`, `src/app/sign-up/`, `src/app/links/`
+Code in: `src/lib/auth.ts`, `src/app/sign-in/`, `src/app/sign-up/`
 **Done when:** a sharer can create an account, sign in and out, create a link to a live page or an uploaded image, and see that link in their list.
 
 - [x] Design it (spec): `/architect sharer sign in`
@@ -95,16 +95,16 @@ Code in: `src/lib/auth.ts`, `src/lib/links.ts`, `src/app/sign-in/`, `src/app/sig
 
 The page a client opens from a shared link, showing the live web page or image with its pins visible, and no account asked for (basis: how to pin on a live page you do not own is a choice with no obvious answer yet).
 Spec: [0006](../specs/0006-client-preview-page/index.md)
-Code in: `src/app/projects/`, `src/app/r/[token]/`, `src/lib/projects.ts`, `src/lib/framing-check.ts`, `src/lib/preview.ts`, `src/lib/preview-shared.ts`, `prisma/migrations/20261229120000_project_model_drafts/`
+Code in: `src/app/projects/`, `src/app/r/[token]/`, `src/lib/projects.ts`, `src/lib/framing-check.ts`, `src/lib/preview.ts`, `src/lib/preview-shared.ts`, `prisma/migrations/20261229120000_project_model_drafts/`, `prisma/migrations/20261230130000_add_project_description/`
 **Done when:** a client with the link can open the preview, see existing pins in the right spots, and reach every pin and control with a keyboard.
 
 - [x] Design it (spec): `/architect client preview page`
 - [x] Build it: /develop client preview page (project revision)
-  - [x] M1: Project migration, model rename, signed in paths, and redirects satisfies **AC-2**, **AC-3**, **AC-12**
+  - [x] M1: Project migration, model rename, and signed in paths with old links routes removed satisfies **AC-2**, **AC-3**, **AC-12**
   - [x] M2: Creation publishing for both surfaces with reason prompt and manual tab switch satisfies **AC-4**, **AC-5**, **AC-6**
   - [x] M3: Draft saving on both tabs and the finish form satisfies **AC-7**, **AC-8**
-  - [x] M4: Clickable project list, owner preview by project number, and preview mode trim with later upload removed satisfies **AC-9**, **AC-10**, **AC-11**, **AC-13**
-  - [x] M5: Hardening and full revision test pass satisfies **AC-14**
+  - [x] M4: Clickable project list, owner preview by project number, optional description under the preview title, and preview mode trim with legacy checking and later upload removed satisfies **AC-9**, **AC-10**, **AC-11**, **AC-13**
+  - [x] M5: Hardening, image race cleanup, database ruling pair test, and full revision test pass satisfies **AC-14**
 
 ### 7. Pin comments and replies
 
